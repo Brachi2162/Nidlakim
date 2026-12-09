@@ -1,14 +1,9 @@
 import { sql, ready, getSettings, imageSrc } from "@/lib/db";
 import { Leds } from "@/components/Leds";
+import { CATS } from "@/lib/cats";
 
 export const dynamic = "force-dynamic";
 
-const CAT_INFO: Record<string, string> = {
-  "תאורת אווירה": "וילונות לד, שרשראות ונרות שהופכים כל אולם לחלום",
-  "במה והופעות": "פנסי במה, אור שחור, בועות ואביזרי הופעה",
-  "זוהר לתלמידות": "אביזרים אישיים לכל משתתפת, במחיר ליחידה",
-  "תוספות": "קטנות שעושות את ההבדל, ונשארות אצלכן",
-};
 
 export default async function Home() {
   let products: any[] = [], s: Record<string, string> = {};
@@ -19,10 +14,10 @@ export default async function Home() {
       extract(epoch from updated_at)::bigint::text as updated from products where active order by sort, id`).map((p: any) => ({ ...p, image: imageSrc(p) }));
   } catch (e) { console.error(e); }
   const bundles = products.filter((p) => p.kind === "bundle" && p.code !== "P7").slice(0, 3);
-  const cats = Object.keys(CAT_INFO).map((c) => ({ c, img: products.find((p) => p.category === c && p.image)?.image, n: products.filter((p) => p.category === c).length })).filter((x) => x.n);
+  const cats = CATS.map((c) => ({ ...c, img: products.find((p) => p.category === c.name && p.image)?.image, n: products.filter((p) => p.category === c.name).length })).filter((x) => x.n);
   const byCode = (c: string) => products.find((p) => p.code === c)?.image;
   const heroImgs = ["A1", "B1", "C2"].map(byCode).filter(Boolean) as string[];
-  const colors = ["#5b2bd6", "#0a9bb8", "#e2288f"];
+  const colors = ["#c6ff3d", "#4fe3ff", "#ff4fb8"];
 
   return (
     <main>
@@ -35,7 +30,8 @@ export default async function Home() {
             <p className="lead">השכרת אביזרים מאירים לבתי ספר, לכיתות ולכל שמחה: וילונות לד, פנסי במה, אור שחור ואביזרי זוהר לכל המשתתפות. בוחרים תאריך, רואים מה פנוי ומזמינים אונליין.</p>
             <div className="row" style={{ marginTop: 28 }}>
               <a className="btn pri" href="/shop" style={{ minHeight: 54, fontSize: 18, padding: "0 28px" }}>לקטלוג ולהזמנה</a>
-              <a className="btn ghost-light" href="/shop?cat=חבילות משתלמות" style={{ minHeight: 54 }}>חבילות משתלמות</a>
+              <a className="btn ghost-light" href="/packages" style={{ minHeight: 54 }}>חבילות משתלמות</a>
+              <a className="btn cyan" href="/catalog" style={{ minHeight: 54 }}>⬇ הקטלוג להורדה</a>
             </div>
           </div>
           <div className="hero-photos" aria-hidden>{heroImgs.map((src) => <img key={src} src={src} alt="" />)}</div>
@@ -50,10 +46,10 @@ export default async function Home() {
       </div></div></div>
 
       <section className="section"><div className="wrap">
-        <div className="sec-title"><div><h2>חבילות משתלמות</h2><p>הכול מוכן מראש. בוחרים חבילה ונדלקים</p></div><a className="btn" href="/shop?cat=חבילות משתלמות">לכל החבילות ←</a></div>
+        <div className="sec-title"><div><h2><span className="secnum" style={{ ["--c" as any]: "#ffc83d" }}>01</span>חבילות משתלמות</h2><p>הכול מוכן מראש. בוחרים חבילה ונדלקים</p></div><a className="btn" href="/packages">לכל החבילות ←</a></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 20 }}>
           {bundles.map((b, i) => (
-            <a key={b.id} href="/shop?cat=חבילות משתלמות" className="pcard" style={{ textDecoration: "none", color: "inherit" }}>
+            <a key={b.id} href="/packages" className="pcard" style={{ textDecoration: "none", color: "inherit", borderColor: colors[i % 3], boxShadow: `0 0 18px ${colors[i % 3]}55` }}>
               <div className="ph" style={{ aspectRatio: "16/10" }}>
                 {b.image && <img src={b.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
                 <span className="ribbon" style={{ ["--c" as any]: colors[i % 3] }}>₪{b.price}</span>
@@ -68,19 +64,19 @@ export default async function Home() {
       </div></section>
 
       <section className="section"><div className="wrap">
-        <div className="sec-title"><div><h2>מה יש לנו</h2><p>כל הפריטים, לפי קטגוריות</p></div></div>
+        <div className="sec-title"><div><h2><span className="secnum" style={{ ["--c" as any]: "#4fe3ff" }}>02</span>מה יש לנו</h2><p>כל הפריטים, לפי קטגוריות</p></div><a className="btn" href="/shop">לכל הקטלוג ←</a></div>
         <div className="cat-tiles">
-          {cats.map(({ c, img, n }) => (
-            <a key={c} className="cat-tile" href={`/shop?cat=${encodeURIComponent(c)}`}>
-              {img && <img src={img} alt="" />}
-              <div><b>{c}</b><span>{CAT_INFO[c]} · {n} פריטים</span></div>
+          {cats.map((c) => (
+            <a key={c.slug} className="cat-tile" href={`/shop/${c.slug}`} style={{ ["--c" as any]: c.color }}>
+              {c.img && <img src={c.img} alt="" />}
+              <div><b>{c.name}</b><span>{c.info} · {c.n} פריטים</span></div>
             </a>
           ))}
         </div>
       </div></section>
 
-      <section id="how" className="section" style={{ scrollMarginTop: 90 }}><div className="wrap">
-        <div className="sec-title"><div><h2>איך מזמינים?</h2><p>שלושה צעדים, וזה אצלכן</p></div></div>
+      <section className="section"><div className="wrap">
+        <div className="sec-title"><div><h2><span className="secnum" style={{ ["--c" as any]: "#ff4fb8" }}>03</span>איך מזמינים?</h2><p>שלושה צעדים, וזה אצלכן</p></div><a className="btn" href="/how">שאלות נפוצות ←</a></div>
         <div className="how">
           <div className="card"><div className="n">1</div><h3 style={{ margin: 0 }}>בוחרים תאריך ופריטים</h3><p className="mut" style={{ margin: "6px 0 0" }}>בקטלוג רואים מיד כמה פנוי מכל פריט בתאריך שלכן, ובוחרים פריטים או חבילה.</p></div>
           <div className="card"><div className="n">2</div><h3 style={{ margin: 0 }}>ממלאים וחותמים</h3><p className="mut" style={{ margin: "6px 0 0" }}>פרטים קצרים, דרך איסוף ותשלום, וחתימה על טופס האחריות. אפשר לשלם מראש בביט או באיסוף.</p></div>

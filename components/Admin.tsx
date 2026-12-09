@@ -160,7 +160,7 @@ function Calendar({ tick, onOpen, onAuth }: { tick: number; onOpen: (id: number)
             return (
               <button key={d} onClick={() => setDay(d)} aria-pressed={day === d} aria-label={`${he(d, { day: "numeric", month: "long" })}: ${o.length} איסופים, ${b.length} החזרות`}
                 style={{ minHeight: 74, padding: 6, borderRadius: 10, cursor: "pointer", textAlign: "right", display: "flex", flexDirection: "column", gap: 3,
-                  background: day === d ? "#fdeaf4" : "var(--panel2)", border: `1px solid ${d === today ? "var(--acc)" : day === d ? "var(--soft)" : "var(--line)"}`,
+                  background: day === d ? "rgba(255,79,184,.18)" : "var(--panel2)", border: `1px solid ${d === today ? "var(--acc)" : day === d ? "var(--soft)" : "var(--line)"}`,
                   opacity: d.slice(0, 7) === month ? 1 : 0.4 }}>
                 <span style={{ fontSize: 13 }}>{+d.slice(8)}</span>
                 {o.length > 0 && <span style={{ fontSize: 12, color: "var(--acc)" }}>⬆ {o.length}</span>}
@@ -412,9 +412,9 @@ function Messages({ onAuth }: { onAuth: (e: any) => void }) {
   return (
     <div style={{ display: "grid", gap: 10 }}>
       {list.map((m) => (
-        <div key={m.id} className="card" style={{ padding: 16, opacity: m.handled ? 0.55 : 1, borderInlineStart: `4px solid ${m.kind === "idea" ? "#b87800" : "var(--acc)"}` }}>
+        <div key={m.id} className="card" style={{ padding: 16, opacity: m.handled ? 0.55 : 1, borderInlineStart: `4px solid ${m.kind === "idea" ? "#ffc83d" : m.kind === "catalog" ? "#4fe3ff" : "var(--acc)"}` }}>
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <b>{m.kind === "idea" ? "💡 רעיון" : "✉️ הודעה"} · {m.name || "בלי שם"}{m.contact && <span className="mut" style={{ fontWeight: 400 }}> · <span dir="ltr">{m.contact}</span></span>}</b>
+            <b>{m.kind === "idea" ? "💡 רעיון" : m.kind === "catalog" ? "📄 ביקשה את הקטלוג במייל" : "✉️ הודעה"} · {m.name || "בלי שם"}{m.contact && <span className="mut" style={{ fontWeight: 400 }}> · <span dir="ltr">{m.contact}</span></span>}</b>
             <span className="mut" style={{ fontSize: 13 }}>{new Date(m.created_at).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
           </div>
           <p style={{ whiteSpace: "pre-wrap", margin: "8px 0" }}>{m.text}</p>

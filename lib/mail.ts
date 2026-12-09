@@ -1,13 +1,13 @@
 import { payLabel } from "./pay";
 // Sending email through Brevo (free up to 300 emails a day). Without a key, the order still goes through and the email is just skipped.
-export async function sendMail(to: string, subject: string, html: string, from: { name: string; email: string }) {
+export async function sendMail(to: string, subject: string, html: string, from: { name: string; email: string }, attachment?: { url: string; name: string }[]) {
   const key = process.env.BREVO_API_KEY;
   if (!key || !to) { console.log("mail skipped:", subject, "→", to); return false; }
   try {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ sender: { name: from.name, email: process.env.MAIL_FROM || from.email }, to: [{ email: to }], replyTo: { email: from.email }, subject, htmlContent: html }),
+      body: JSON.stringify({ sender: { name: from.name, email: process.env.MAIL_FROM || from.email }, to: [{ email: to }], replyTo: { email: from.email }, subject, htmlContent: html, ...(attachment ? { attachment } : {}) }),
     });
     if (!r.ok) console.error("mail failed", r.status, await r.text());
     return r.ok;

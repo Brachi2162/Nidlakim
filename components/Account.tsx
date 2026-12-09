@@ -6,7 +6,7 @@ import { payLabel } from "@/lib/pay";
 type Me = { id: number; email: string; name: string; phone: string; institution: string; username: string | null; has_password: boolean };
 type O = { id: number; token: string; status: string; event_date: string; pickup_date: string; return_date: string; total: number; paid: boolean; payment_method: string; items: { name: string; qty: number }[] };
 
-const ST: Record<string, [string, string]> = { new: ["ממתינה לאישור", "#b87800"], approved: ["מאושרת", "#1d9a57"], picked_up: ["הציוד אצלך", "#0a9bb8"], returned: ["הוחזרה", "#6e6a8c"], cancelled: ["בוטלה", "#d23a4e"] };
+const ST: Record<string, [string, string]> = { new: ["ממתינה לאישור", "#ffc83d"], approved: ["מאושרת", "#7cf0b0"], picked_up: ["הציוד אצלך", "#4fe3ff"], returned: ["הוחזרה", "#a9a6d6"], cancelled: ["בוטלה", "#ff6b7a"] };
 const he = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric", year: "2-digit" });
 
 async function call(url: string, method: string, body?: any) {
@@ -90,7 +90,7 @@ function Orders() {
                 <td>{he(o.event_date)}<div className="mut" style={{ fontSize: 12 }}>איסוף {he(o.pickup_date)} · החזרה {he(o.return_date)}</div></td>
                 <td style={{ fontSize: 14 }}>{o.items.map((i) => `${i.name} ×${i.qty}`).join(" · ")}</td>
                 <td>₪{o.total}<div className="mut" style={{ fontSize: 12 }}>{o.paid ? "✓ שולם" : payLabel(o.payment_method)}</div></td>
-                <td><span className="chip" style={{ color: ST[o.status]?.[1], background: "#fff", border: `1px solid ${ST[o.status]?.[1]}` }}>{ST[o.status]?.[0] || o.status}</span></td>
+                <td><span className="chip" style={{ color: ST[o.status]?.[1], background: "transparent", border: `1px solid ${ST[o.status]?.[1]}` }}>{ST[o.status]?.[0] || o.status}</span></td>
                 <td><a className="btn sm" href={`/order/${o.token}`}>פרטים</a></td>
               </tr>))}
             </tbody>
