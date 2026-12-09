@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Signature from "./Signature";
 
 type P = { id: number; code: string; name: string; description: string; category: string; unit: string; price: number; kind: string; stock: number; image: string; available: number | null };
-type S = { business_name: string; tagline: string; phone: string; email: string; deposit: number; min_order: number; delivery_enabled: boolean; delivery_fee: number; pickup_address: string; pickup_hours: string; terms: string; card_available: boolean };
+type S = { business_name: string; tagline: string; phone: string; email: string; deposit: number; min_order: number; delivery_enabled: boolean; delivery_fee: number; pickup_address: string; pickup_hours: string; terms: string; card_available: boolean; bit_enabled: boolean; bit_phone: string };
 
 const money = (n: number) => "₪" + n.toLocaleString("he-IL", { maximumFractionDigits: 2 });
 const iso = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
@@ -185,7 +185,7 @@ function Checkout({ s, lines, subtotal, over, event, pickup, ret, onClose, onDon
   s: S; lines: { p: P; q: number }[]; subtotal: number; over: string[]; event: string; pickup: string; ret: string;
   onClose: () => void; onDone: (t: string) => void; setQty: (p: P, q: number) => void;
 }) {
-  const [f, setF] = useState({ customer_name: "", institution: "", phone: "", email: "", pickup_method: "self", pickup_time: "", address: "", notes: "", payment_method: s.card_available ? "card" : "on_pickup", signed_name: "", agree: false });
+  const [f, setF] = useState({ customer_name: "", institution: "", phone: "", email: "", pickup_method: "self", pickup_time: "", address: "", notes: "", payment_method: s.bit_enabled ? "bit" : "on_pickup", signed_name: "", agree: false });
   const [signature, setSignature] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -281,10 +281,14 @@ function Checkout({ s, lines, subtotal, over, event, pickup, ret, onClose, onDon
           <section>
             <h3 style={{ margin: "0 0 10px", fontSize: 19 }}>תשלום</h3>
             <div style={{ display: "grid", gap: 10 }}>
-              <label className="card row" style={{ padding: 14, gap: 10, cursor: "pointer", borderColor: f.payment_method === "card" ? "var(--acc)" : undefined }}>
+              {s.bit_enabled && <label className="card row" style={{ padding: 14, gap: 10, cursor: "pointer", borderColor: f.payment_method === "bit" ? "var(--acc)" : undefined }}>
+                <input type="radio" name="pay" checked={f.payment_method === "bit"} onChange={() => set("payment_method", "bit")} />
+                <span><b>תשלום מראש בביט / פייבוקס</b><br /><span className="mut" style={{ fontSize: 14 }}>אחרי שליחת ההזמנה תראי את המספר להעברה: <span dir="ltr">{s.bit_phone}</span></span></span>
+              </label>}
+              {s.card_available && <label className="card row" style={{ padding: 14, gap: 10, cursor: "pointer", borderColor: f.payment_method === "card" ? "var(--acc)" : undefined }}>
                 <input type="radio" name="pay" checked={f.payment_method === "card"} onChange={() => set("payment_method", "card")} />
-                <span><b>תשלום עכשיו בכרטיס אשראי</b><br /><span className="mut" style={{ fontSize: 14 }}>{s.card_available ? "אחרי שליחת ההזמנה יופיע כפתור לדף תשלום מאובטח." : "נשלח אלייך קישור לתשלום מאובטח יחד עם אישור ההזמנה."}</span></span>
-              </label>
+                <span><b>תשלום עכשיו בכרטיס אשראי</b><br /><span className="mut" style={{ fontSize: 14 }}>אחרי שליחת ההזמנה יופיע כפתור לדף תשלום מאובטח.</span></span>
+              </label>}
               <label className="card row" style={{ padding: 14, gap: 10, cursor: "pointer", borderColor: f.payment_method === "on_pickup" ? "var(--acc)" : undefined }}>
                 <input type="radio" name="pay" checked={f.payment_method === "on_pickup"} onChange={() => set("payment_method", "on_pickup")} />
                 <span><b>תשלום באיסוף</b><br /><span className="mut" style={{ fontSize: 14 }}>מזומן, ביט או העברה כשבאים לקחת.</span></span>

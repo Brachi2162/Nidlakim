@@ -56,6 +56,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   delivery_fee: "50",
   pickup_address: "",
   pickup_hours: "א׳–ה׳ 16:00–20:00, בתיאום מראש",
+  bit_enabled: "1",
+  bit_phone: "054-854-2902",
   payment_link: "",
   late_fee: "20",
   terms: `אני מאשרת שקיבלתי את הפריטים שבהזמנה במצב תקין, ואני אחראית עליהם מרגע האיסוף ועד ההחזרה.

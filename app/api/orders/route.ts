@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     const method = b.pickup_method === "delivery" && s.delivery_enabled === "1" ? "delivery" : "self";
     const address = str(b.address, 200);
     if (method === "delivery" && !address) return bad("חסרה כתובת למשלוח");
-    const payment = b.payment_method === "card" ? "card" : "on_pickup";
+    const payment = b.payment_method === "bit" && s.bit_enabled === "1" ? "bit" : b.payment_method === "card" && s.payment_link ? "card" : "on_pickup";
     const signature = String(b.signature || "");
     if (!signature.startsWith("data:image/png;base64,") || signature.length > 400_000) return bad("חסרה חתימה");
     if (!b.agree || !str(b.signed_name)) return bad("צריך לאשר את תנאי האחריות ולכתוב שם מלא");

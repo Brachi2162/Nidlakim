@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     return Response.json({
       settings: { business_name: s.business_name, tagline: s.tagline, phone: s.phone, email: s.email, deposit: +s.deposit, min_order: +s.min_order,
         delivery_enabled: s.delivery_enabled === "1", delivery_fee: +s.delivery_fee, pickup_address: s.pickup_address, pickup_hours: s.pickup_hours,
-        terms: fillTerms(s), card_available: !!s.payment_link },
+        terms: fillTerms(s), card_available: !!s.payment_link, bit_enabled: s.bit_enabled === "1", bit_phone: s.bit_phone || s.phone },
       products: products.map((p: any) => ({
         id: p.id, code: p.code, name: p.name, description: p.description, category: p.category, unit: p.unit, price: p.price, kind: p.kind,
         stock: p.stock, image: imageSrc(p), available: valid ? Math.max(0, p.stock - (res.get(p.id) || 0)) : null,

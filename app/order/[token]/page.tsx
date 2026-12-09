@@ -1,6 +1,7 @@
 import { sql, ready, getSettings } from "@/lib/db";
 import { fmtDate, money } from "@/lib/mail";
 import { notFound } from "next/navigation";
+import { payLabel } from "@/lib/pay";
 import PrintButton from "@/components/PrintButton";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,8 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
   const items = await sql`select code, name, qty, price::float from order_items where order_id = ${o.id} order by code`;
   const s = await getSettings();
   const [label, color] = STATUS[o.status] || [o.status, "var(--mut)"];
-  const payNow = o.payment_method === "card" && !o.paid && o.status !== "cancelled";
+  const payNow = !o.paid && o.status !== "cancelled" && (o.payment_method === "bit" || o.payment_method === "card");
+  const bitPhone = s.bit_phone || s.phone;
 
   return (
     <main className="wrap" style={{ maxWidth: 820, padding: "32px 16px 60px" }}>
@@ -36,8 +38,11 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
 
         {payNow && (
           <div className="card" style={{ padding: 16, borderColor: "var(--acc)" }}>
-            <b>תשלום בכרטיס אשראי: {money(o.total)}</b>
-            {s.payment_link
+            <b>{payLabel(o.payment_method)}: {money(o.total)}</b>
+            {o.payment_method === "bit"
+              ? <div style={{ marginTop: 8 }}>מעבירים בביט או בפייבוקס למספר <b dir="ltr" style={{ fontSize: 20, color: "var(--acc)" }}>{bitPhone}</b>
+                  <div className="mut" style={{ fontSize: 14, marginTop: 4 }}>בהערה להעברה כתבי &quot;הזמנה {o.id + 1000}&quot;. נסמן שהתשלום התקבל ונעדכן אותך.</div></div>
+              : s.payment_link
               ? <div style={{ marginTop: 10 }}><a className="btn pri" href={s.payment_link} target="_blank" rel="noopener">לדף התשלום המאובטח</a>
                   <div className="mut" style={{ fontSize: 13, marginTop: 6 }}>בדף התשלום כתבי את מספר ההזמנה {o.id + 1000}.</div></div>
               : <div className="mut" style={{ marginTop: 6 }}>נשלח אלייך קישור לתשלום מאובטח בהקדם.</div>}
@@ -64,7 +69,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
           </table>
         </div>
         <p style={{ margin: 0 }}>
-          {o.payment_method === "card" ? "תשלום בכרטיס אשראי" : "תשלום באיסוף"} · {o.paid ? <b style={{ color: "var(--acc)" }}>שולם</b> : "טרם שולם"}<br />
+          {payLabel(o.payment_method)} · {o.paid ? <b style={{ color: "var(--acc)" }}>שולם</b> : "טרם שולם"}<br />
           <span className="mut">פיקדון {money(o.deposit)}, משולם באיסוף ומוחזר אחרי בדיקת הציוד.</span>
         </p>
         {o.notes && <p style={{ margin: 0 }}><span className="mut">הערות: </span>{o.notes}</p>}

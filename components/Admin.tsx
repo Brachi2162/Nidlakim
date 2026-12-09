@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Thumb } from "./Store";
+import { payLabel } from "@/lib/pay";
 
 type O = { id: number; token: string; created_at: string; status: string; customer_name: string; institution: string; phone: string; email: string;
   event_date: string; pickup_date: string; return_date: string; pickup_method: string; pickup_time: string; address: string;
@@ -95,7 +96,7 @@ function OrderLine({ o, kind, onOpen }: { o: O; kind?: "out" | "in" | "late"; on
         <b>{icon && <span style={{ color: kind === "out" ? "var(--acc)" : kind === "in" ? "var(--cyan)" : "var(--bad)" }}>{icon} · </span>}#{o.id + 1000} {o.customer_name}</b><Badge s={o.status} />
       </div>
       <div className="mut" style={{ fontSize: 13 }}>
-        {o.pickup_method === "delivery" ? "🚚 משלוח" : "🏠 איסוף עצמי"}{o.pickup_time && ` · ${o.pickup_time}`} · {he(o.pickup_date)}–{he(o.return_date)} · {money(o.total)} {o.paid ? "✓ שולם" : o.payment_method === "card" ? "· אשראי, טרם שולם" : "· תשלום באיסוף"}
+        {o.pickup_method === "delivery" ? "🚚 משלוח" : "🏠 איסוף עצמי"}{o.pickup_time && ` · ${o.pickup_time}`} · {he(o.pickup_date)}–{he(o.return_date)} · {money(o.total)} {o.paid ? "✓ שולם" : `· ${payLabel(o.payment_method)}, טרם שולם`}
       </div>
       <div style={{ fontSize: 13 }}>{o.items.map((i) => `${i.name} ×${i.qty}`).join(" · ")}</div>
     </button>
@@ -252,7 +253,7 @@ function OrderDrawer({ id, onClose, onChanged, onAuth }: { id: number; onClose: 
           <section className="card" style={{ padding: 14, display: "grid", gap: 10 }}>
             <label className="row" style={{ gap: 8, cursor: "pointer" }}>
               <input type="checkbox" checked={o.paid} disabled={busy} onChange={(e) => patch({ paid: e.target.checked })} />
-              שולם ({o.payment_method === "card" ? "בחרה אשראי" : "בחרה לשלם באיסוף"})
+              שולם (בחרה: {payLabel(o.payment_method)})
             </label>
             <label className="f">פיקדון {money(o.deposit)}
               <select value={o.deposit_status} disabled={busy} onChange={(e) => patch({ deposit_status: e.target.value })}>
@@ -373,7 +374,7 @@ const FIELDS: [string, string, string?][] = [
   ["business_name", "שם העסק"], ["tagline", "סלוגן"], ["phone", "טלפון"], ["email", "מייל העסק (אליו מגיעות ההזמנות)"],
   ["deposit", "פיקדון ₪"], ["min_order", "מינימום הזמנה ₪"], ["late_fee", "קנס איחור ליום ₪"], ["delivery_fee", "מחיר משלוח ₪"],
   ["pickup_address", "כתובת איסוף (נשלחת רק אחרי אישור)"], ["pickup_hours", "שעות איסוף והחזרה"],
-  ["payment_link", "קישור לדף תשלום באשראי (מחברת הסליקה)"], ["terms", "טופס אחריות", "area"],
+  ["bit_phone", "מספר לתשלום בביט / פייבוקס"], ["payment_link", "קישור לדף תשלום באשראי (אם תפתחי סליקה)"], ["terms", "טופס אחריות", "area"],
 ];
 
 function Settings({ onAuth }: { onAuth: (e: any) => void }) {
@@ -386,6 +387,7 @@ function Settings({ onAuth }: { onAuth: (e: any) => void }) {
       {!mail && <p className="err" style={{ margin: 0 }}>שליחת מיילים עוד לא מחוברת (חסר BREVO_API_KEY). ההזמנות נשמרות ומופיעות כאן, אבל מיילים לא יוצאים.</p>}
       <div className="grid2">
         {FIELDS.filter((x) => !x[2]).map(([k, l]) => <label key={k} className="f">{l}<input value={s[k] ?? ""} onChange={(e) => setS({ ...s, [k]: e.target.value })} /></label>)}
+        <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={s.bit_enabled === "1"} onChange={(e) => setS({ ...s, bit_enabled: e.target.checked ? "1" : "0" })} />להציע תשלום מראש בביט</label>
         <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={s.delivery_enabled === "1"} onChange={(e) => setS({ ...s, delivery_enabled: e.target.checked ? "1" : "0" })} />להציע משלוח</label>
       </div>
       <label className="f">טופס אחריות. אפשר לכתוב {"{deposit}"} ו־{"{late_fee}"} והם יוחלפו בסכומים.
