@@ -7,13 +7,13 @@ const COOKIE = "cs";
 const DAYS = 90;
 export const hash = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 
-export type Customer = { id: number; email: string; name: string; phone: string; institution: string };
+export type Customer = { id: number; email: string; name: string; phone: string; institution: string; username: string | null; has_password: boolean };
 
 export async function getCustomer(): Promise<Customer | null> {
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
   await ready();
-  const [c] = await sql`select c.id, c.email, c.name, c.phone, c.institution from sessions s join customers c on c.id = s.customer_id
+  const [c] = await sql`select c.id, c.email, c.name, c.phone, c.institution, c.username, c.password_hash is not null as has_password from sessions s join customers c on c.id = s.customer_id
     where s.token_hash = ${hash(t)} and s.expires_at > now()`;
   return (c as Customer) || null;
 }

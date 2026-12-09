@@ -27,7 +27,7 @@ async function api(path: string, init?: RequestInit) {
 
 export default function Admin() {
   const [authed, setAuthed] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<"cal" | "orders" | "products" | "settings">("cal");
+  const [tab, setTab] = useState<"cal" | "orders" | "products" | "messages" | "settings">("cal");
   const [open, setOpen] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
@@ -45,9 +45,9 @@ export default function Admin() {
         <div className="wrap row" style={{ justifyContent: "space-between", padding: "12px 20px" }}>
           <div className="row" style={{ gap: 10 }}><span className="disp" style={{ color: "var(--acc)", fontSize: 24 }}>נדלקים!</span><span className="mut">ניהול</span></div>
           <nav className="row" style={{ gap: 6 }} aria-label="אזורים">
-            {([["cal", "יומן"], ["orders", "הזמנות"], ["products", "מוצרים ומלאי"], ["settings", "הגדרות"]] as const).map(([k, l]) => (
+            {([["cal", "יומן"], ["orders", "הזמנות"], ["products", "מוצרים ומלאי"], ["messages", "הודעות ורעיונות"], ["settings", "הגדרות"]] as const).map(([k, l]) => (
               <button key={k} className="btn sm" aria-pressed={tab === k} onClick={() => setTab(k)}
-                style={tab === k ? { background: "var(--acc)", color: "var(--bg)", borderColor: "var(--acc)" } : {}}>{l}</button>))}
+                style={tab === k ? { background: "var(--navy)", color: "#fff", borderColor: "var(--navy)" } : {}}>{l}</button>))}
             <a className="btn sm" href="/" target="_blank">לאתר ↗</a>
             <button className="btn sm" onClick={async () => { await fetch("/api/admin/login", { method: "DELETE" }); setAuthed(false); }}>יציאה</button>
           </nav>
@@ -57,6 +57,7 @@ export default function Admin() {
         {tab === "cal" && <Calendar tick={tick} onOpen={setOpen} onAuth={onAuth} />}
         {tab === "orders" && <Orders tick={tick} onOpen={setOpen} onAuth={onAuth} />}
         {tab === "products" && <Products onAuth={onAuth} />}
+        {tab === "messages" && <Messages onAuth={onAuth} />}
         {tab === "settings" && <Settings onAuth={onAuth} />}
       </main>
       {open && <OrderDrawer id={open} onClose={() => setOpen(null)} onChanged={refresh} onAuth={onAuth} />}
@@ -156,7 +157,7 @@ function Calendar({ tick, onOpen, onAuth }: { tick: number; onOpen: (id: number)
             return (
               <button key={d} onClick={() => setDay(d)} aria-pressed={day === d} aria-label={`${he(d, { day: "numeric", month: "long" })}: ${o.length} איסופים, ${b.length} החזרות`}
                 style={{ minHeight: 74, padding: 6, borderRadius: 10, cursor: "pointer", textAlign: "right", display: "flex", flexDirection: "column", gap: 3,
-                  background: day === d ? "#24294d" : "var(--panel2)", border: `1px solid ${d === today ? "var(--acc)" : day === d ? "var(--soft)" : "var(--line)"}`,
+                  background: day === d ? "#fdeaf4" : "var(--panel2)", border: `1px solid ${d === today ? "var(--acc)" : day === d ? "var(--soft)" : "var(--line)"}`,
                   opacity: d.slice(0, 7) === month ? 1 : 0.4 }}>
                 <span style={{ fontSize: 13 }}>{+d.slice(8)}</span>
                 {o.length > 0 && <span style={{ fontSize: 12, color: "var(--acc)" }}>⬆ {o.length}</span>}
@@ -396,6 +397,30 @@ function Settings({ onAuth }: { onAuth: (e: any) => void }) {
         <textarea rows={10} value={s.terms} onChange={(e) => setS({ ...s, terms: e.target.value })} /></label>
       {msg && <p className="ok" style={{ margin: 0 }}>{msg}</p>}{err && <p className="err" style={{ margin: 0 }}>{err}</p>}
       <div><button className="btn pri" onClick={async () => { setMsg(""); setErr(""); try { await api("/api/admin/settings", { method: "PUT", body: JSON.stringify(s) }); setMsg("נשמר. הזמנות חדשות יקבלו את ההגדרות החדשות."); } catch (e: any) { onAuth(e); setErr(e.message); } }}>שמירה</button></div>
+    </div>
+  );
+}
+
+function Messages({ onAuth }: { onAuth: (e: any) => void }) {
+  const [list, setList] = useState<any[] | null>(null), [tick, setTick] = useState(0);
+  useEffect(() => { api("/api/admin/messages").then((d) => setList(d.messages)).catch(onAuth); }, [tick, onAuth]);
+  if (!list) return <p className="mut">טוען…</p>;
+  if (!list.length) return <p className="mut">עוד אין הודעות. הודעות ורעיונות שנשלחים מעמוד "צור קשר" באתר יופיעו כאן, וגם יגיעו אלייך למייל.</p>;
+  return (
+    <div style={{ display: "grid", gap: 10 }}>
+      {list.map((m) => (
+        <div key={m.id} className="card" style={{ padding: 16, opacity: m.handled ? 0.55 : 1, borderInlineStart: `4px solid ${m.kind === "idea" ? "#b87800" : "var(--acc)"}` }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <b>{m.kind === "idea" ? "💡 רעיון" : "✉️ הודעה"} · {m.name || "בלי שם"}{m.contact && <span className="mut" style={{ fontWeight: 400 }}> · <span dir="ltr">{m.contact}</span></span>}</b>
+            <span className="mut" style={{ fontSize: 13 }}>{new Date(m.created_at).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+          </div>
+          <p style={{ whiteSpace: "pre-wrap", margin: "8px 0" }}>{m.text}</p>
+          <div className="row" style={{ gap: 8 }}>
+            {/^[0-9+\-\s]{9,}$/.test(m.contact || "") && <a className="btn sm" href={wa(m.contact)} target="_blank" rel="noopener">וואטסאפ</a>}
+            {/@/.test(m.contact || "") && <a className="btn sm" href={`mailto:${m.contact}`}>מייל</a>}
+            <button className="btn sm" onClick={async () => { await api("/api/admin/messages", { method: "PATCH", body: JSON.stringify({ id: m.id, handled: !m.handled }) }); setTick((t) => t + 1); }}>{m.handled ? "סימון כלא טופל" : "✓ טופל"}</button>
+          </div>
+        </div>))}
     </div>
   );
 }

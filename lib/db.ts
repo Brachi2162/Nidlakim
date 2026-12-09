@@ -62,6 +62,15 @@ async function init() {
         token_hash text primary key, customer_id int not null references customers(id) on delete cascade,
         expires_at timestamptz not null, created_at timestamptz not null default now());
       alter table orders add column if not exists customer_id int references customers(id);
+      alter table customers add column if not exists username text;
+      alter table customers add column if not exists password_hash text;
+      alter table customers add column if not exists failed_logins int not null default 0;
+      alter table customers add column if not exists locked_until timestamptz;
+      create unique index if not exists customers_username on customers (lower(username));
+      create table if not exists contact_messages (
+        id serial primary key, created_at timestamptz not null default now(), kind text not null default 'message',
+        name text not null default '', contact text not null default '', text text not null, customer_id int references customers(id),
+        handled boolean not null default false);
       create table if not exists bundle_items (
         bundle_id int not null references products(id) on delete cascade, product_id int not null references products(id),
         qty int not null check (qty > 0), primary key (bundle_id, product_id));

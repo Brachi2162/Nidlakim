@@ -35,7 +35,7 @@ export default function Store() {
   const [me, setMe] = useState<Me | null>(null);
   const [googleId, setGoogleId] = useState<string | null>(null);
   const [login, setLogin] = useState(false);
-  const loadMe = () => fetch("/api/auth/me").then((r) => r.json()).then((d) => { setMe(d.customer); setGoogleId(d.google_client_id); }).catch(() => {});
+  const loadMe = () => fetch("/api/auth/me").then((r) => r.json()).then((d) => { setMe(d.customer); setGoogleId(d.google_client_id); window.dispatchEvent(new Event("auth")); }).catch(() => {});
   useEffect(() => { loadMe(); }, []);
 
   const datesOk = !!(event && pickup && ret && pickup <= event && event <= ret && pickup >= today);
@@ -43,7 +43,8 @@ export default function Store() {
   useEffect(() => {
     try { const c = JSON.parse(localStorage.getItem("cart") || "{}"); if (c && typeof c === "object") setCart(c); } catch {}
   }, []);
-  useEffect(() => { try { localStorage.setItem("cart", JSON.stringify(cart)); } catch {} }, [cart]);
+  useEffect(() => { try { localStorage.setItem("cart", JSON.stringify(cart)); window.dispatchEvent(new Event("cart")); } catch {} }, [cart]);
+  useEffect(() => { const c = new URLSearchParams(location.search).get("cat"); if (c) setCat(c); }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -77,107 +78,84 @@ export default function Store() {
     setCart((c) => { const n = { ...c }; if (q) n[p.id] = q; else delete n[p.id]; return n; });
   };
 
-  if (!s && err) return <div className="wrap" style={{ paddingTop: 60 }}><p className="err">{err}</p></div>;
-  const hero = products.filter((p) => p.image && p.kind !== "bundle").slice(0, 6);
+  if (!s && err) return <div className="wrap" style={{ paddingTop: 40 }}><p className="err">{err}</p></div>;
 
   return (
-    <div style={{ paddingBottom: count ? 120 : 30 }}>
-      <div className="topbar">
-        <div className="wrap row" style={{ justifyContent: "space-between", padding: "10px 20px" }}>
-          <a href="/" className="logo">🎀 {s?.business_name || "נדלקים!"}</a>
-          <div className="row" style={{ gap: 8 }}>
-            {s && <a className="btn sm" href={`tel:${s.phone.replace(/\D/g, "")}`} aria-label={`התקשרות ${s.phone}`}>📞 <span dir="ltr" className="phone-num">{s.phone}</span></a>}
-            {me ? <AccountMenu me={me} onOut={() => setMe(null)} /> : <button className="btn sm pink" onClick={() => setLogin(true)}>התחברות</button>}
+    <div style={{ paddingBottom: count ? 110 : 0 }}>
+      <div className="wrap" style={{ marginTop: -26, position: "relative", zIndex: 2 }}>
+        <section id="dates" aria-labelledby="dates-h" className="card" style={{ padding: "20px 22px 22px", scrollMarginTop: 90 }}>
+          <div className="row" style={{ gap: 12, marginBottom: 14 }}>
+            <span className="step">1</span>
+            <div><h2 id="dates-h" style={{ margin: 0, fontSize: 24 }}>מתי האירוע?</h2>
+              <p className="mut" style={{ margin: 0, fontSize: 15 }}>לפי התאריכים תראי כמה פנוי מכל פריט. את האיסוף וההחזרה אפשר לשנות.</p></div>
           </div>
-        </div>
+          <div className="grid2">
+            <label className="f">תאריך האירוע<input type="date" min={today} value={event} onChange={(e) => pickEvent(e.target.value)} /></label>
+            <label className="f">איסוף הציוד<input type="date" min={today} max={event || undefined} value={pickup} onChange={(e) => setPickup(e.target.value)} disabled={!event} /></label>
+            <label className="f">החזרת הציוד<input type="date" min={event || today} value={ret} onChange={(e) => setRet(e.target.value)} disabled={!event} /></label>
+          </div>
+          {event && !datesOk && <p className="err" style={{ marginBottom: 0 }}>האיסוף צריך להיות היום או אחר כך, לפני האירוע או בו ביום, וההחזרה ביום האירוע או אחריו.</p>}
+        </section>
       </div>
 
-      <header style={{ position: "relative" }}>
-        <Leds />
-        <div className="wrap" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 40, alignItems: "center", padding: "10px 20px 40px" }}>
-          <div>
-            <p style={{ margin: 0, color: "var(--cyan)", fontWeight: 500, letterSpacing: 1 }}>השכרת אביזרי אור וזוהר</p>
-            <h1 className="neon flicker" style={{ margin: "6px 0 0", fontSize: "clamp(54px, 10vw, 96px)", lineHeight: 1, ["--c" as any]: "#ff5fd7" }}>{s?.business_name || " "}</h1>
-            <p className="neon" style={{ margin: "14px 0 0", fontSize: "clamp(22px, 3.4vw, 30px)", fontFamily: "Secular One", ["--c" as any]: "#4fe3ff" }}>{s?.tagline}</p>
-            <p style={{ margin: "18px 0 0", color: "var(--soft)", fontSize: 18, maxWidth: 520 }}>וילונות לד, פנסי במה, רחבת ריקודים מוארת ואביזרי זוהר לכל המשתתפות. בוחרים תאריך, רואים מה פנוי ומזמינים בכמה לחיצות.</p>
-            <div className="row" style={{ marginTop: 24 }}>
-              <a className="btn pri" href="#dates" style={{ minHeight: 52, fontSize: 18, padding: "0 26px" }}>להזמנה ←</a>
-              {s && <span className="mut" style={{ fontSize: 14 }}>סוללות כלולות · מינימום הזמנה {money(s.min_order)}<br />📍 {s.area}</span>}
-            </div>
-          </div>
-          <div className="collage" aria-hidden>{hero.map((p) => <img key={p.id} src={p.image} alt="" />)}</div>
-        </div>
-
-        <div className="wrap">
-          <section id="dates" aria-labelledby="dates-h" className="glass neon-border" style={{ padding: "22px 22px 24px", scrollMarginTop: 80 }}>
-            <div className="row" style={{ gap: 12, marginBottom: 14 }}>
-              <span className="step">1</span>
-              <div><h2 id="dates-h" style={{ margin: 0, fontSize: 26 }}>מתי האירוע?</h2>
-                <p className="mut" style={{ margin: 0, fontSize: 15 }}>לפי התאריכים תראי כמה פנוי מכל פריט. את האיסוף וההחזרה אפשר לשנות.</p></div>
-            </div>
-            <div className="grid2">
-              <label className="f">תאריך האירוע<input type="date" min={today} value={event} onChange={(e) => pickEvent(e.target.value)} /></label>
-              <label className="f">איסוף הציוד<input type="date" min={today} max={event || undefined} value={pickup} onChange={(e) => setPickup(e.target.value)} disabled={!event} /></label>
-              <label className="f">החזרת הציוד<input type="date" min={event || today} value={ret} onChange={(e) => setRet(e.target.value)} disabled={!event} /></label>
-            </div>
-            {event && !datesOk && <p className="err" style={{ marginBottom: 0 }}>האיסוף צריך להיות היום או אחר כך, לפני האירוע או בו ביום, וההחזרה ביום האירוע או אחריו.</p>}
-          </section>
-        </div>
-      </header>
-
-      <main className="wrap" style={{ paddingTop: 44 }}>
-        <div className="row" style={{ gap: 12, marginBottom: 14 }}>
-          <span className="step" style={{ ["--c" as any]: "#4fe3ff" }}>2</span>
-          <div><h2 style={{ margin: 0, fontSize: 26 }}>בוחרים מה מדליק אתכן</h2>
+      <main className="wrap" style={{ paddingTop: 30 }}>
+        <div className="row" style={{ gap: 12, marginBottom: 6 }}>
+          <span className="step" style={{ ["--c" as any]: "var(--purple)" }}>2</span>
+          <div><h2 style={{ margin: 0, fontSize: 24 }}>בוחרים פריטים או חבילה</h2>
             <p className="mut" style={{ margin: 0, fontSize: 15 }}>{datesOk ? `זמינות לתאריכים ${heDate(pickup)} עד ${heDate(ret)}` : "בחרי קודם תאריך, ואז תראי כמה פנוי מכל פריט"}{loading && " · מעדכן…"}</p></div>
         </div>
-        <nav aria-label="קטגוריות" className="chipnav" style={{ position: "sticky", top: 58, zIndex: 5, padding: "10px 0", background: "rgba(11,15,62,.9)", backdropFilter: "blur(8px)" }}>
+        <nav aria-label="קטגוריות" className="chipnav" style={{ position: "sticky", top: 70, zIndex: 5, padding: "12px 0", background: "var(--page)" }}>
           {cats.map((c) => <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}>{c}</button>)}
         </nav>
         {err && <p className="err">{err}</p>}
+
         {bundles.length > 0 && <>
-          <div className="sechead" style={{ ["--c" as any]: "#ffc83d" }}><span className="num">★</span><div><h2>חבילות משתלמות</h2><p className="mut" style={{ margin: 0 }}>הכול מוכן מראש. בוחרים חבילה ונדלקים</p></div></div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 520px), 1fr))", gap: 22 }}>
+          <h3 style={{ fontSize: 26, margin: "18px 0 14px" }}>חבילות משתלמות</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 520px), 1fr))", gap: 20 }}>
             {bundles.map((p, i) => {
               const q = cart[p.id] || 0, av = p.available, none = av === 0;
               return (
-                <article key={p.id} className="bcard" style={{ ["--c" as any]: ["#c6ff3d", "#4fe3ff", "#ff4fb8", "#ffc83d"][i % 4], opacity: none && !q ? 0.55 : 1 }}>
-                  <Thumb p={p} />
-                  <div style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
+                <article key={p.id} className="bcard" style={{ opacity: none && !q ? 0.6 : 1 }}>
+                  <div className="media">{p.image && <img src={p.image} alt={p.name} loading="lazy" />}
+                    <span className="ribbon" style={{ ["--c" as any]: ["#5b2bd6", "#0a9bb8", "#e2288f", "#b87800"][i % 4] }}>{p.code === "P6" ? "הכי משתלם" : "חבילה"}</span></div>
+                  <div style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 9 }}>
                     <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-                      <h3 style={{ margin: 0, fontSize: 28 }}>{p.name}</h3>
+                      <h3 style={{ margin: 0, fontSize: 26 }}>{p.name}</h3>
                       <span className="bprice">₪{p.price}</span>
                     </div>
                     <p style={{ margin: 0, fontSize: 15 }}><span className="inc">בחבילה: </span>{(p.parts || []).map((x) => `${x.qty > 1 ? x.qty + " " : ""}${x.name}`).join(" · ")}</p>
                     <p className="mut" style={{ margin: 0, fontSize: 14 }}>{p.description}</p>
-                    {av !== null && <span className="ctag" style={{ alignSelf: "flex-start", ["--c" as any]: none ? "#ff6b7a" : undefined }}>{none ? "לא פנוי בתאריכים האלה" : `פנוי בתאריכים שבחרת${av > 1 ? ` (${av})` : ""}`}</span>}
-                    {q === 0 ? <button className="btn pri" style={{ alignSelf: "flex-start", marginTop: "auto" }} disabled={!datesOk || none} onClick={() => setQty(p, 1)}>{datesOk ? "להזמנת החבילה ←" : "בחרי תאריך קודם"}</button>
-                      : <div className="row" style={{ gap: 8, marginTop: "auto" }}><b>בהזמנה ×{q}</b><button className="btn sm" onClick={() => setQty(p, q - 1)}>הסרה</button>
-                          <button className="btn sm" disabled={av !== null && q >= av} onClick={() => setQty(p, q + 1)}>+</button></div>}
+                    {av !== null && <span className={"ctag" + (none ? " no" : "")} style={{ alignSelf: "flex-start" }}>{none ? "לא פנוי בתאריכים האלה" : "פנוי בתאריכים שבחרת"}</span>}
+                    <div style={{ marginTop: "auto", paddingTop: 4 }}>
+                      {q === 0 ? <button className="btn pri" disabled={!datesOk || none} onClick={() => setQty(p, 1)}>{datesOk ? "+ הוספת החבילה להזמנה" : "בחרי תאריך קודם"}</button>
+                        : <div className="row" style={{ gap: 8 }}><span className="chip" style={{ background: "#fdeaf4", color: "var(--acc2)", fontWeight: 700 }}>✓ בהזמנה ×{q}</span>
+                            <button className="btn sm" onClick={() => setQty(p, q - 1)}>הסרה</button>
+                            <button className="btn sm" disabled={av !== null && q >= av} onClick={() => setQty(p, q + 1)} aria-label="עוד אחת">+</button></div>}
+                    </div>
                   </div>
                 </article>);
             })}
           </div>
-          {shown.length > 0 && <div className="sechead" style={{ ["--c" as any]: "#4fe3ff" }}><span className="num">✦</span><div><h2>פריטים בודדים</h2><p className="mut" style={{ margin: 0 }}>בוחרים בדיוק מה צריך, בכמות שצריך</p></div></div>}
+          {shown.length > 0 && <h3 style={{ fontSize: 26, margin: "34px 0 14px" }}>פריטים בודדים</h3>}
         </>}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 20, marginTop: 12 }}>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 20, marginTop: bundles.length ? 0 : 14 }}>
           {shown.map((p) => {
             const q = cart[p.id] || 0, av = p.available, none = av === 0;
+            const per = p.kind === "sale" ? "לקנייה" : p.unit === "יחידה" ? (p.price < 5 ? "ליחידה" : "להשכרה") : "ל" + p.unit.replace(/^סט של.*/, "סט").replace(/^חבילה של.*/, "חבילה");
             return (
-              <article key={p.id} className="pcard" style={{ opacity: none && !q ? 0.5 : 1 }}>
+              <article key={p.id} className="pcard" style={{ opacity: none && !q ? 0.6 : 1 }}>
                 <div className="ph">
                   <Thumb p={p} />
-                  <span className="tag" style={{ top: 12, right: 12, background: "rgba(7,8,15,.7)", color: "var(--acc)" }}>{p.code}</span>
-                  {p.kind === "sale" && <span className="tag" style={{ top: 12, left: 12, background: "#ff5fd7", color: "#fff" }}>נשאר אצלכן</span>}
-                  <span className="pricebub"><span><b>₪{p.price}</b><br /><span>{p.kind === "sale" ? "לקנייה" : p.unit === "יחידה" ? (p.price < 5 ? "ליחידה" : "להשכרה") : "ל" + p.unit.replace(/^סט של.*/, "סט").replace(/^חבילה של.*/, "חבילה")}</span></span></span>
-                  {av !== null && <span className="tag" style={{ bottom: 12, left: 12, background: none ? "rgba(255,107,122,.9)" : "rgba(198,255,61,.92)", color: "#07080f" }}>{none ? "תפוס בתאריכים" : `פנוי: ${av}`}</span>}
+                  <span className="tag" style={{ top: 12, right: 12, background: "rgba(255,255,255,.92)", color: "var(--navy)" }}>{p.code}</span>
+                  {p.kind === "sale" && <span className="tag" style={{ top: 12, left: 12, background: "var(--acc)", color: "#fff" }}>נשאר אצלכן</span>}
                 </div>
-                <div style={{ padding: "12px 16px 16px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+                <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
                   <h3 style={{ margin: 0, fontFamily: "Rubik", fontWeight: 700, fontSize: 18, lineHeight: 1.3 }}>{p.name}</h3>
-                  <p style={{ margin: 0, fontSize: 14, color: "var(--soft)", flex: 1 }}>{p.description}</p>
+                  <p className="mut" style={{ margin: 0, fontSize: 14, flex: 1 }}>{p.description}</p>
                   <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-                    <span><span className="price">{money(p.price)}</span> <span className="mut" style={{ fontSize: 13 }}>/ {p.unit}</span></span>
-                    {av === null && <span className="mut" style={{ fontSize: 13 }}>במלאי: {p.stock}</span>}
+                    <span><span className="price" style={{ color: "var(--acc)" }}>₪{p.price}</span> <span className="mut" style={{ fontSize: 13 }}>{per}</span></span>
+                    {av !== null ? <span className={"ctag" + (none ? " no" : "")}>{none ? "תפוס" : `פנוי: ${av}`}</span> : <span className="mut" style={{ fontSize: 13 }}>{p.unit}</span>}
                   </div>
                   {q === 0 ? (
                     <button className="btn pri" disabled={!datesOk || none} onClick={() => setQty(p, 1)}>{datesOk ? "+ הוספה להזמנה" : "בחרי תאריך קודם"}</button>
@@ -185,7 +163,7 @@ export default function Store() {
                     <div className="row" style={{ gap: 6, justifyContent: "space-between", flexWrap: "nowrap" }}>
                       <button className="btn sm" aria-label="פחות" onClick={() => setQty(p, q - 1)}>−</button>
                       <input aria-label={`כמות ${p.name}`} inputMode="numeric" value={q} onChange={(e) => setQty(p, +e.target.value.replace(/\D/g, "") || 0)}
-                        style={{ textAlign: "center", minHeight: 40, borderColor: "var(--acc)", boxShadow: "0 0 12px rgba(198,255,61,.25)" }} />
+                        style={{ textAlign: "center", minHeight: 38, borderColor: "var(--acc)", fontWeight: 700 }} />
                       <button className="btn sm" aria-label="עוד" disabled={av !== null && q >= av} onClick={() => setQty(p, q + 1)}>+</button>
                     </div>
                   )}
@@ -194,64 +172,34 @@ export default function Store() {
             );
           })}
         </div>
-
-        {s && <footer style={{ marginTop: 60, padding: "26px 0 10px", borderTop: "1px solid rgba(255,255,255,.08)", textAlign: "center", fontSize: 14 }} className="mut">
-          <div className="logo" style={{ fontSize: 24 }}>{s.business_name}</div>
-          <p style={{ margin: "8px 0" }}>מינימום הזמנה {money(s.min_order)} · פיקדון {money(s.deposit)} שמוחזר אחרי בדיקת הציוד · סוללות כלולות</p>
-          <p style={{ margin: "0 0 8px" }}>📍 {s.area}{s.pickup_hours && ` · איסוף והחזרה ${s.pickup_hours}`}</p>
-          <p style={{ margin: 0 }}><span dir="ltr">{s.phone}</span> · <a href={`mailto:${s.email}`}>{s.email}</a></p>
-          <div style={{ marginTop: 14 }}><a href="/admin" className="mut" style={{ fontSize: 12 }}>כניסת מנהלת</a></div>
-        </footer>}
+        <div id="cart" />
       </main>
 
       {count > 0 && !checkout && (
         <div className="cartbar noprint">
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <div><b style={{ fontSize: 17 }}>{count} פריטים · <span className="price" style={{ fontSize: 20 }}>{money(subtotal)}</span></b>
-              {s && subtotal < s.min_order && <div className="mut" style={{ fontSize: 13 }}>חסרים {money(s.min_order - subtotal)} למינימום הזמנה</div>}</div>
-            <button className="btn pri" onClick={() => setCheckout(true)} disabled={!datesOk}>להשלמת ההזמנה ←</button>
+            <div><b style={{ fontSize: 17 }}>🛒 {count} פריטים · ₪{subtotal.toLocaleString("he-IL", { maximumFractionDigits: 2 })}</b>
+              {s && subtotal < s.min_order && <div className="mut" style={{ fontSize: 13 }}>חסרים {money(s.min_order - subtotal)} למינימום הזמנה</div>}
+              {!datesOk && <div className="mut" style={{ fontSize: 13 }}>בחרי תאריך אירוע כדי להמשיך</div>}</div>
+            <button className="btn pri" onClick={() => datesOk ? setCheckout(true) : document.getElementById("dates")?.scrollIntoView()}>{datesOk ? "להשלמת ההזמנה ←" : "לבחירת תאריך"}</button>
           </div>
         </div>
       )}
 
       {checkout && s && <Checkout s={s} me={me} onLogin={() => setLogin(true)} lines={lines} subtotal={subtotal} over={over.map((l) => l.p.name)} event={event} pickup={pickup} ret={ret}
-        onClose={() => setCheckout(false)} setQty={setQty} onDone={(token) => { try { localStorage.removeItem("cart"); } catch {} location.href = "/order/" + token; }} />}
+        onClose={() => setCheckout(false)} setQty={setQty} onDone={(token) => { try { localStorage.removeItem("cart"); window.dispatchEvent(new Event("cart")); } catch {} location.href = "/order/" + token; }} />}
       {login && <Login googleId={googleId} onClose={() => setLogin(false)} onIn={() => { setLogin(false); loadMe(); }} />}
     </div>
   );
 }
 
-const LED_COLORS = ["#ff5fd7", "#4fe3ff", "#c6ff3d", "#ffc83d", "#a77bff"];
-function Leds() {
-  const n = 28;
-  return (
-    <div className="leds" aria-hidden>
-      <svg viewBox="0 0 1000 70" preserveAspectRatio="none">
-        <path d={"M0 6 " + Array.from({ length: 5 }, (_, i) => `Q ${i * 200 + 100} 52 ${i * 200 + 200} 6`).join(" ")} fill="none" stroke="#3a3e58" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-      </svg>
-      {Array.from({ length: n }, (_, i) => {
-        const x = (i + 0.5) / n, t = (x * 5) % 1, y = 6 + 92 * t * (1 - t);
-        return <span key={i} className="bulb" style={{ left: `${x * 100}%`, top: `calc(${(y / 70) * 100}% + 3px)`, ["--c" as any]: LED_COLORS[i % LED_COLORS.length], animationDelay: `${(i * 0.37) % 2.4}s` }} />;
-      })}
-    </div>
-  );
-}
-
-type Me = { id: number; email: string; name: string; phone: string; institution: string };
-
-function AccountMenu({ me, onOut }: { me: Me; onOut: () => void }) {
-  return (
-    <div className="row" style={{ gap: 6 }}>
-      <span className="chip" title={me.email}>👤 {me.name || me.email}</span>
-      <button className="btn sm" onClick={async () => { await fetch("/api/auth/me", { method: "DELETE" }); onOut(); }}>יציאה</button>
-    </div>
-  );
-}
+export type Me = { id: number; email: string; name: string; phone: string; institution: string };
 
 declare global { interface Window { google?: any } }
 
-function Login({ googleId, onClose, onIn }: { googleId: string | null; onClose: () => void; onIn: () => void }) {
+export function Login({ googleId, onClose, onIn }: { googleId: string | null; onClose: () => void; onIn: () => void }) {
   const [email, setEmail] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false);
+  const [mode, setMode] = useState<"pw" | "code">("pw"), [user, setUser] = useState(""), [pw, setPw] = useState("");
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const post = async (url: string, body: any) => {
     setBusy(true); setErr("");
@@ -276,16 +224,27 @@ function Login({ googleId, onClose, onIn }: { googleId: string | null; onClose: 
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="lg" onClick={(e) => e.target === e.currentTarget && onClose()}
-      style={{ position: "fixed", inset: 0, zIndex: 40, background: "rgba(3,4,10,.8)", display: "grid", placeItems: "center", padding: 16 }}>
-      <div className="glass neon-border" style={{ width: "min(420px, 100%)", padding: 26, display: "grid", gap: 14, background: "#0f1124" }}>
+      style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(18,22,74,.55)", display: "grid", placeItems: "center", padding: 16 }}>
+      <div className="glass neon-border" style={{ width: "min(420px, 100%)", padding: 26, display: "grid", gap: 14 }}>
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <h2 id="lg" className="neon" style={{ margin: 0, fontSize: 28, ["--c" as any]: "#ff5fd7" }}>התחברות</h2>
+          <h2 id="lg" style={{ margin: 0, fontSize: 28 }}>כניסה לאזור האישי</h2>
           <button className="btn sm" onClick={onClose} aria-label="סגירה">✕</button>
         </div>
-        <p className="mut" style={{ margin: 0, fontSize: 15 }}>אחרי שמתחברים, הפרטים שלך נשמרים ומתמלאים לבד בהזמנה הבאה.</p>
+        <p className="mut" style={{ margin: 0, fontSize: 15 }}>בפעם הראשונה נכנסים עם קוד במייל (או עם Google) ובוחרים שם משתמש וסיסמה. מהפעם הבאה נכנסים איתם.</p>
+        <div className="chipnav" role="tablist" aria-label="דרך כניסה">
+          <button role="tab" aria-pressed={mode === "pw"} aria-selected={mode === "pw"} onClick={() => { setMode("pw"); setErr(""); }}>שם משתמש וסיסמה</button>
+          <button role="tab" aria-pressed={mode === "code"} aria-selected={mode === "code"} onClick={() => { setMode("code"); setErr(""); }}>קוד במייל (פעם ראשונה)</button>
+        </div>
         {googleId && <><div id="gbtn" style={{ display: "flex", justifyContent: "center", minHeight: 44 }} />
           <div className="row mut" style={{ gap: 10, fontSize: 13 }}><hr style={{ flex: 1, borderColor: "var(--line)" }} />או עם קוד במייל<hr style={{ flex: 1, borderColor: "var(--line)" }} /></div></>}
-        {!sent ? (
+        {mode === "pw" ? (
+          <form onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/login", { login: user, password: pw })) onIn(); }} style={{ display: "grid", gap: 10 }}>
+            <label className="f">שם משתמש או מייל<input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" dir="ltr" style={{ textAlign: "right" }} /></label>
+            <label className="f">סיסמה<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></label>
+            <button className="btn pri" disabled={busy || !user || !pw}>{busy ? "בודקת…" : "כניסה"}</button>
+            <button type="button" className="btn sm" onClick={() => { setMode("code"); setErr(""); }}>שכחתי סיסמה / עוד אין לי חשבון</button>
+          </form>
+        ) : !sent ? (
           <form onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/code", { email })) setSent(true); }} style={{ display: "grid", gap: 10 }}>
             <label className="f">מייל<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" dir="ltr" style={{ textAlign: "right" }} /></label>
             <button className="btn pri" disabled={busy || !email}>{busy ? "שולחת…" : "שלחו לי קוד"}</button>
@@ -347,9 +306,9 @@ function Checkout({ s, me, onLogin, lines, subtotal, over, event, pickup, ret, o
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="co" style={{ position: "fixed", inset: 0, zIndex: 20, background: "rgba(5,6,15,.8)", overflowY: "auto" }}>
+    <div role="dialog" aria-modal="true" aria-labelledby="co" style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(18,22,74,.55)", overflowY: "auto" }}>
       <div className="wrap" style={{ maxWidth: 860, padding: "24px 16px 60px" }}>
-        <div className="glass neon-border" style={{ padding: "22px clamp(16px, 4vw, 32px)", display: "flex", flexDirection: "column", gap: 22, background: "#0f1124" }}>
+        <div className="glass neon-border" style={{ padding: "22px clamp(16px, 4vw, 32px)", display: "flex", flexDirection: "column", gap: 22 }}>
           <div className="row" style={{ justifyContent: "space-between" }}>
             <h2 id="co" style={{ margin: 0, fontSize: 28 }}>3. השלמת ההזמנה</h2>
             <button className="btn sm" onClick={onClose}>חזרה לקטלוג</button>
