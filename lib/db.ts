@@ -51,6 +51,17 @@ async function init() {
       create index if not exists orders_dates on orders (pickup_date, return_date);
       create index if not exists items_order on order_items (order_id);
       create index if not exists items_product on order_items (product_id);
+      create table if not exists customers (
+        id serial primary key, email text unique not null, name text not null default '', phone text not null default '',
+        institution text not null default '', google_sub text unique, created_at timestamptz not null default now());
+      create table if not exists login_codes (
+        id serial primary key, email text not null, code_hash text not null, expires_at timestamptz not null,
+        attempts int not null default 0, used boolean not null default false, created_at timestamptz not null default now());
+      create index if not exists login_codes_email on login_codes (email, created_at);
+      create table if not exists sessions (
+        token_hash text primary key, customer_id int not null references customers(id) on delete cascade,
+        expires_at timestamptz not null, created_at timestamptz not null default now());
+      alter table orders add column if not exists customer_id int references customers(id);
     `);
     for (const [k, v] of Object.entries(DEFAULT_SETTINGS))
       await tx`insert into settings (key, value) values (${k}, ${v}) on conflict do nothing`;

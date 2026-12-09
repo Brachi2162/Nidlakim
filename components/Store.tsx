@@ -32,6 +32,11 @@ export default function Store() {
   const [cat, setCat] = useState("הכול");
   const [checkout, setCheckout] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [me, setMe] = useState<Me | null>(null);
+  const [googleId, setGoogleId] = useState<string | null>(null);
+  const [login, setLogin] = useState(false);
+  const loadMe = () => fetch("/api/auth/me").then((r) => r.json()).then((d) => { setMe(d.customer); setGoogleId(d.google_client_id); }).catch(() => {});
+  useEffect(() => { loadMe(); }, []);
 
   const datesOk = !!(event && pickup && ret && pickup <= event && event <= ret && pickup >= today);
 
@@ -72,26 +77,43 @@ export default function Store() {
   };
 
   if (!s && err) return <div className="wrap" style={{ paddingTop: 60 }}><p className="err">{err}</p></div>;
+  const hero = products.filter((p) => p.image).slice(0, 6);
 
   return (
-    <div style={{ paddingBottom: count ? 110 : 30 }}>
-      <header style={{ borderBottom: "1px solid var(--line)", padding: "44px 0 34px", background: "radial-gradient(ellipse at 85% 0, rgba(255,95,215,.18), transparent 55%), radial-gradient(ellipse at 10% 100%, rgba(79,227,255,.13), transparent 50%)" }}>
-        <div className="wrap">
-          <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-            <div style={{ maxWidth: 620 }}>
-              <h1 style={{ margin: 0, fontSize: "clamp(44px, 9vw, 76px)", lineHeight: 1, color: "var(--acc)", textShadow: "0 0 28px rgba(198,255,61,.45)" }}>{s?.business_name || " "}</h1>
-              <p style={{ margin: "10px 0 0", fontSize: 21, color: "var(--soft)" }}>{s?.tagline}</p>
-              <p style={{ margin: "14px 0 0", color: "var(--mut)" }}>השכרת תאורה, אביזרי זוהר וציוד במה למסיבות, לבתי ספר ולאירועים. בוחרים תאריך, רואים מה פנוי ומזמינים, הכול כאן.</p>
-            </div>
-            {s && <div className="card" style={{ padding: "12px 16px", fontSize: 15 }}>
-              <div><a href={`tel:${s.phone.replace(/\D/g, "")}`} style={{ color: "var(--ink)", textDecoration: "none" }}>📞 {s.phone}</a></div>
-              <div><a href={`mailto:${s.email}`}>{s.email}</a></div>
-            </div>}
+    <div style={{ paddingBottom: count ? 120 : 30 }}>
+      <div className="topbar">
+        <div className="wrap row" style={{ justifyContent: "space-between", padding: "10px 20px" }}>
+          <a href="/" className="logo">{s?.business_name || "נדלקים!"}</a>
+          <div className="row" style={{ gap: 8 }}>
+            {s && <a className="btn sm" href={`tel:${s.phone.replace(/\D/g, "")}`} aria-label={`התקשרות ${s.phone}`}>📞 <span dir="ltr" className="phone-num">{s.phone}</span></a>}
+            {me ? <AccountMenu me={me} onOut={() => setMe(null)} /> : <button className="btn sm pink" onClick={() => setLogin(true)}>התחברות</button>}
           </div>
+        </div>
+      </div>
 
-          <section aria-labelledby="dates" className="card" style={{ marginTop: 28, padding: 20 }}>
-            <h2 id="dates" style={{ margin: "0 0 4px", fontSize: 24 }}>1. מתי האירוע?</h2>
-            <p className="mut" style={{ margin: "0 0 14px", fontSize: 15 }}>לפי התאריכים נראה לך כמה מכל פריט פנוי. את האיסוף וההחזרה אפשר לשנות.</p>
+      <header style={{ position: "relative" }}>
+        <Leds />
+        <div className="wrap" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 40, alignItems: "center", padding: "10px 20px 40px" }}>
+          <div>
+            <p style={{ margin: 0, color: "var(--cyan)", fontWeight: 500, letterSpacing: 1 }}>השכרת אביזרי אור וזוהר</p>
+            <h1 className="neon flicker" style={{ margin: "6px 0 0", fontSize: "clamp(54px, 10vw, 96px)", lineHeight: 1, ["--c" as any]: "#ff5fd7" }}>{s?.business_name || " "}</h1>
+            <p className="neon" style={{ margin: "14px 0 0", fontSize: "clamp(22px, 3.4vw, 30px)", fontFamily: "Secular One", ["--c" as any]: "#4fe3ff" }}>{s?.tagline}</p>
+            <p style={{ margin: "18px 0 0", color: "var(--soft)", fontSize: 18, maxWidth: 520 }}>וילונות לד, פנסי במה, רחבת ריקודים מוארת ואביזרי זוהר לכל המשתתפות. בוחרים תאריך, רואים מה פנוי ומזמינים בכמה לחיצות.</p>
+            <div className="row" style={{ marginTop: 24 }}>
+              <a className="btn pri" href="#dates" style={{ minHeight: 52, fontSize: 18, padding: "0 26px" }}>להזמנה ←</a>
+              {s && <span className="mut" style={{ fontSize: 14 }}>סוללות כלולות · פיקדון {money(s.deposit)} מוחזר</span>}
+            </div>
+          </div>
+          <div className="collage" aria-hidden>{hero.map((p) => <img key={p.id} src={p.image} alt="" />)}</div>
+        </div>
+
+        <div className="wrap">
+          <section id="dates" aria-labelledby="dates-h" className="glass neon-border" style={{ padding: "22px 22px 24px", scrollMarginTop: 80 }}>
+            <div className="row" style={{ gap: 12, marginBottom: 14 }}>
+              <span className="step">1</span>
+              <div><h2 id="dates-h" style={{ margin: 0, fontSize: 26 }}>מתי האירוע?</h2>
+                <p className="mut" style={{ margin: 0, fontSize: 15 }}>לפי התאריכים תראי כמה פנוי מכל פריט. את האיסוף וההחזרה אפשר לשנות.</p></div>
+            </div>
             <div className="grid2">
               <label className="f">תאריך האירוע<input type="date" min={today} value={event} onChange={(e) => pickEvent(e.target.value)} /></label>
               <label className="f">איסוף הציוד<input type="date" min={today} max={event || undefined} value={pickup} onChange={(e) => setPickup(e.target.value)} disabled={!event} /></label>
@@ -102,94 +124,176 @@ export default function Store() {
         </div>
       </header>
 
-      <nav aria-label="קטגוריות" style={{ position: "sticky", top: 0, zIndex: 5, background: "rgba(13,15,31,.95)", borderBottom: "1px solid var(--line)", backdropFilter: "blur(6px)" }}>
-        <div className="wrap" style={{ display: "flex", gap: 8, overflowX: "auto", padding: "10px 20px" }}>
-          {cats.map((c) => (
-            <button key={c} onClick={() => setCat(c)} className="btn sm" aria-pressed={cat === c}
-              style={{ borderRadius: 999, flex: "none", ...(cat === c ? { background: "var(--acc)", color: "var(--bg)", borderColor: "var(--acc)" } : {}) }}>{c}</button>
-          ))}
+      <main className="wrap" style={{ paddingTop: 44 }}>
+        <div className="row" style={{ gap: 12, marginBottom: 14 }}>
+          <span className="step" style={{ ["--c" as any]: "#4fe3ff" }}>2</span>
+          <div><h2 style={{ margin: 0, fontSize: 26 }}>בוחרים מה מדליק אתכן</h2>
+            <p className="mut" style={{ margin: 0, fontSize: 15 }}>{datesOk ? `זמינות לתאריכים ${heDate(pickup)} עד ${heDate(ret)}` : "בחרי קודם תאריך, ואז תראי כמה פנוי מכל פריט"}{loading && " · מעדכן…"}</p></div>
         </div>
-      </nav>
-
-      <main className="wrap" style={{ paddingTop: 24 }}>
-        <h2 style={{ margin: "0 0 4px", fontSize: 24 }}>2. בוחרים פריטים</h2>
-        <p className="mut" style={{ margin: "0 0 18px", fontSize: 15 }}>
-          {datesOk ? `הזמינות מחושבת לתאריכים ${heDate(pickup)} עד ${heDate(ret)}.` : "בחרי קודם תאריך אירוע, ואז תראי כמה פנוי מכל פריט."}
-          {loading && " · מעדכן…"}
-        </p>
+        <nav aria-label="קטגוריות" className="chipnav" style={{ position: "sticky", top: 58, zIndex: 5, padding: "10px 0", background: "rgba(7,8,15,.85)", backdropFilter: "blur(8px)" }}>
+          {cats.map((c) => <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}>{c}</button>)}
+        </nav>
         {err && <p className="err">{err}</p>}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 18 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 20, marginTop: 12 }}>
           {shown.map((p) => {
-            const q = cart[p.id] || 0, av = p.available;
-            const none = av === 0;
+            const q = cart[p.id] || 0, av = p.available, none = av === 0;
             return (
-              <article key={p.id} className="card" style={{ overflow: "hidden", display: "flex", flexDirection: "column", opacity: none && !q ? 0.55 : 1 }}>
-                <div style={{ position: "relative" }}>
+              <article key={p.id} className="pcard" style={{ opacity: none && !q ? 0.5 : 1 }}>
+                <div className="ph">
                   <Thumb p={p} />
-                  <span style={{ position: "absolute", top: 10, right: 10, padding: "3px 9px", borderRadius: 8, background: "var(--bg)", color: "var(--acc)", fontSize: 13, fontWeight: 700 }}>מק״ט {p.code}</span>
-                  {p.kind === "sale" && <span style={{ position: "absolute", top: 10, left: 10, padding: "3px 9px", borderRadius: 8, background: "var(--pink)", color: "#fff", fontSize: 13, fontWeight: 700 }}>למכירה</span>}
+                  <span className="tag" style={{ top: 12, right: 12, background: "rgba(7,8,15,.7)", color: "var(--acc)" }}>{p.code}</span>
+                  {p.kind === "sale" && <span className="tag" style={{ top: 12, left: 12, background: "#ff5fd7", color: "#fff" }}>נשאר אצלכן</span>}
+                  {av !== null && <span className="tag" style={{ bottom: 12, left: 12, background: none ? "rgba(255,107,122,.9)" : "rgba(198,255,61,.92)", color: "#07080f" }}>{none ? "תפוס בתאריכים" : `פנוי: ${av}`}</span>}
                 </div>
-                <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+                <div style={{ padding: "12px 16px 16px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
                   <h3 style={{ margin: 0, fontFamily: "Rubik", fontWeight: 700, fontSize: 18, lineHeight: 1.3 }}>{p.name}</h3>
                   <p style={{ margin: 0, fontSize: 14, color: "var(--soft)", flex: 1 }}>{p.description}</p>
-                  <div className="row" style={{ justifyContent: "space-between", fontSize: 14, borderTop: "1px dashed var(--line2)", paddingTop: 10 }}>
-                    <span><b style={{ fontSize: 18 }}>{money(p.price)}</b> <span className="mut">/ {p.unit}</span></span>
-                    <span style={{ color: av === null ? "var(--mut)" : none ? "var(--bad)" : "var(--acc)" }}>
-                      {av === null ? `במלאי: ${p.stock}` : none ? "תפוס בתאריכים האלה" : `פנוי: ${av}`}
-                    </span>
+                  <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
+                    <span><span className="price">{money(p.price)}</span> <span className="mut" style={{ fontSize: 13 }}>/ {p.unit}</span></span>
+                    {av === null && <span className="mut" style={{ fontSize: 13 }}>במלאי: {p.stock}</span>}
                   </div>
-                  <div className="row" style={{ gap: 8 }}>
-                    {q === 0 ? (
-                      <button className="btn pri" style={{ flex: 1 }} disabled={!datesOk || none} onClick={() => setQty(p, 1)}>
-                        {datesOk ? "הוספה להזמנה" : "בחרי תאריך קודם"}
-                      </button>
-                    ) : (
-                      <div className="row" style={{ gap: 6, flex: 1, justifyContent: "space-between" }}>
-                        <button className="btn sm" aria-label="פחות" onClick={() => setQty(p, q - 1)}>−</button>
-                        <input aria-label={`כמות ${p.name}`} inputMode="numeric" value={q} onChange={(e) => setQty(p, +e.target.value.replace(/\D/g, "") || 0)}
-                          style={{ width: 70, textAlign: "center", minHeight: 36 }} />
-                        <button className="btn sm" aria-label="עוד" disabled={av !== null && q >= av} onClick={() => setQty(p, q + 1)}>+</button>
-                        {av !== null && q > av && <span style={{ color: "var(--bad)", fontSize: 13 }}>נשארו {av}</span>}
-                      </div>
-                    )}
-                  </div>
+                  {q === 0 ? (
+                    <button className="btn pri" disabled={!datesOk || none} onClick={() => setQty(p, 1)}>{datesOk ? "+ הוספה להזמנה" : "בחרי תאריך קודם"}</button>
+                  ) : (
+                    <div className="row" style={{ gap: 6, justifyContent: "space-between", flexWrap: "nowrap" }}>
+                      <button className="btn sm" aria-label="פחות" onClick={() => setQty(p, q - 1)}>−</button>
+                      <input aria-label={`כמות ${p.name}`} inputMode="numeric" value={q} onChange={(e) => setQty(p, +e.target.value.replace(/\D/g, "") || 0)}
+                        style={{ textAlign: "center", minHeight: 40, borderColor: "var(--acc)", boxShadow: "0 0 12px rgba(198,255,61,.25)" }} />
+                      <button className="btn sm" aria-label="עוד" disabled={av !== null && q >= av} onClick={() => setQty(p, q + 1)}>+</button>
+                    </div>
+                  )}
                 </div>
               </article>
             );
           })}
         </div>
 
-        {s && <footer className="mut" style={{ marginTop: 40, fontSize: 14, textAlign: "center" }}>
-          מינימום הזמנה {money(s.min_order)} · פיקדון {money(s.deposit)} שמוחזר אחרי בדיקת הציוד · סוללות כלולות<br />
-          {s.pickup_hours && <>שעות איסוף והחזרה: {s.pickup_hours} · </>}{s.business_name} · {s.phone}
-          <div style={{ marginTop: 10 }}><a href="/admin" className="mut" style={{ fontSize: 12 }}>כניסת מנהלת</a></div>
+        {s && <footer style={{ marginTop: 60, padding: "26px 0 10px", borderTop: "1px solid rgba(255,255,255,.08)", textAlign: "center", fontSize: 14 }} className="mut">
+          <div className="logo" style={{ fontSize: 24 }}>{s.business_name}</div>
+          <p style={{ margin: "8px 0" }}>מינימום הזמנה {money(s.min_order)} · פיקדון {money(s.deposit)} שמוחזר אחרי בדיקת הציוד · סוללות כלולות</p>
+          {s.pickup_hours && <p style={{ margin: "0 0 8px" }}>שעות איסוף והחזרה: {s.pickup_hours}</p>}
+          <p style={{ margin: 0 }}><span dir="ltr">{s.phone}</span> · <a href={`mailto:${s.email}`}>{s.email}</a></p>
+          <div style={{ marginTop: 14 }}><a href="/admin" className="mut" style={{ fontSize: 12 }}>כניסת מנהלת</a></div>
         </footer>}
       </main>
 
       {count > 0 && !checkout && (
-        <div className="noprint" style={{ position: "fixed", insetInline: 0, bottom: 0, zIndex: 10, background: "rgba(22,25,53,.97)", borderTop: "1px solid var(--line2)", padding: "12px 0" }}>
-          <div className="wrap row" style={{ justifyContent: "space-between" }}>
-            <div><b>{count} פריטים</b> · {money(subtotal)}{s && subtotal < s.min_order && <span className="mut" style={{ fontSize: 14 }}> · חסרים {money(s.min_order - subtotal)} למינימום</span>}</div>
-            <button className="btn pri" onClick={() => setCheckout(true)} disabled={!datesOk}>3. להשלמת ההזמנה ←</button>
+        <div className="cartbar noprint">
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <div><b style={{ fontSize: 17 }}>{count} פריטים · <span className="price" style={{ fontSize: 20 }}>{money(subtotal)}</span></b>
+              {s && subtotal < s.min_order && <div className="mut" style={{ fontSize: 13 }}>חסרים {money(s.min_order - subtotal)} למינימום הזמנה</div>}</div>
+            <button className="btn pri" onClick={() => setCheckout(true)} disabled={!datesOk}>להשלמת ההזמנה ←</button>
           </div>
         </div>
       )}
 
-      {checkout && s && <Checkout s={s} lines={lines} subtotal={subtotal} over={over.map((l) => l.p.name)} event={event} pickup={pickup} ret={ret}
+      {checkout && s && <Checkout s={s} me={me} onLogin={() => setLogin(true)} lines={lines} subtotal={subtotal} over={over.map((l) => l.p.name)} event={event} pickup={pickup} ret={ret}
         onClose={() => setCheckout(false)} setQty={setQty} onDone={(token) => { try { localStorage.removeItem("cart"); } catch {} location.href = "/order/" + token; }} />}
+      {login && <Login googleId={googleId} onClose={() => setLogin(false)} onIn={() => { setLogin(false); loadMe(); }} />}
     </div>
   );
 }
 
-function Checkout({ s, lines, subtotal, over, event, pickup, ret, onClose, onDone, setQty }: {
-  s: S; lines: { p: P; q: number }[]; subtotal: number; over: string[]; event: string; pickup: string; ret: string;
+const LED_COLORS = ["#ff5fd7", "#4fe3ff", "#c6ff3d", "#ffc83d", "#a77bff"];
+function Leds() {
+  const n = 28;
+  return (
+    <div className="leds" aria-hidden>
+      <svg viewBox="0 0 1000 70" preserveAspectRatio="none">
+        <path d={"M0 6 " + Array.from({ length: 5 }, (_, i) => `Q ${i * 200 + 100} 52 ${i * 200 + 200} 6`).join(" ")} fill="none" stroke="#3a3e58" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {Array.from({ length: n }, (_, i) => {
+        const x = (i + 0.5) / n, t = (x * 5) % 1, y = 6 + 92 * t * (1 - t);
+        return <span key={i} className="bulb" style={{ left: `${x * 100}%`, top: `calc(${(y / 70) * 100}% + 3px)`, ["--c" as any]: LED_COLORS[i % LED_COLORS.length], animationDelay: `${(i * 0.37) % 2.4}s` }} />;
+      })}
+    </div>
+  );
+}
+
+type Me = { id: number; email: string; name: string; phone: string; institution: string };
+
+function AccountMenu({ me, onOut }: { me: Me; onOut: () => void }) {
+  return (
+    <div className="row" style={{ gap: 6 }}>
+      <span className="chip" title={me.email}>👤 {me.name || me.email}</span>
+      <button className="btn sm" onClick={async () => { await fetch("/api/auth/me", { method: "DELETE" }); onOut(); }}>יציאה</button>
+    </div>
+  );
+}
+
+declare global { interface Window { google?: any } }
+
+function Login({ googleId, onClose, onIn }: { googleId: string | null; onClose: () => void; onIn: () => void }) {
+  const [email, setEmail] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false);
+  const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const post = async (url: string, body: any) => {
+    setBusy(true); setErr("");
+    try { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "שגיאה"); return true; } catch (e: any) { setErr(e.message); return false; } finally { setBusy(false); }
+  };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k);
+  }, [onClose]);
+  useEffect(() => {
+    if (!googleId) return;
+    const init = () => {
+      window.google.accounts.id.initialize({ client_id: googleId, callback: async (r: any) => { if (await post("/api/auth/google", { credential: r.credential })) onIn(); } });
+      window.google.accounts.id.renderButton(document.getElementById("gbtn"), { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", locale: "he", width: 300 });
+    };
+    if (window.google?.accounts) return init();
+    const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.onload = init;
+    sc.onerror = () => setErr("לא הצלחנו לטעון את הכניסה עם Google. אפשר להיכנס עם קוד במייל.");
+    document.head.appendChild(sc);
+  }, [googleId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="lg" onClick={(e) => e.target === e.currentTarget && onClose()}
+      style={{ position: "fixed", inset: 0, zIndex: 40, background: "rgba(3,4,10,.8)", display: "grid", placeItems: "center", padding: 16 }}>
+      <div className="glass neon-border" style={{ width: "min(420px, 100%)", padding: 26, display: "grid", gap: 14, background: "#0f1124" }}>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <h2 id="lg" className="neon" style={{ margin: 0, fontSize: 28, ["--c" as any]: "#ff5fd7" }}>התחברות</h2>
+          <button className="btn sm" onClick={onClose} aria-label="סגירה">✕</button>
+        </div>
+        <p className="mut" style={{ margin: 0, fontSize: 15 }}>אחרי שמתחברים, הפרטים שלך נשמרים ומתמלאים לבד בהזמנה הבאה.</p>
+        {googleId && <><div id="gbtn" style={{ display: "flex", justifyContent: "center", minHeight: 44 }} />
+          <div className="row mut" style={{ gap: 10, fontSize: 13 }}><hr style={{ flex: 1, borderColor: "var(--line)" }} />או עם קוד במייל<hr style={{ flex: 1, borderColor: "var(--line)" }} /></div></>}
+        {!sent ? (
+          <form onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/code", { email })) setSent(true); }} style={{ display: "grid", gap: 10 }}>
+            <label className="f">מייל<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" dir="ltr" style={{ textAlign: "right" }} /></label>
+            <button className="btn pri" disabled={busy || !email}>{busy ? "שולחת…" : "שלחו לי קוד"}</button>
+          </form>
+        ) : (
+          <form onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/verify", { email, code })) onIn(); }} style={{ display: "grid", gap: 10 }}>
+            <p style={{ margin: 0 }}>שלחנו קוד בן 6 ספרות ל־<b dir="ltr">{email}</b>. כדאי לבדוק גם בספאם.</p>
+            <label className="f">קוד אימות<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              dir="ltr" style={{ textAlign: "center", fontSize: 26, letterSpacing: 10, fontFamily: "monospace" }} autoFocus /></label>
+            <button className="btn pri" disabled={busy || code.length !== 6}>{busy ? "בודקת…" : "כניסה"}</button>
+            <div className="row" style={{ justifyContent: "space-between", fontSize: 14 }}>
+              <button type="button" className="btn sm" onClick={() => { setSent(false); setCode(""); setErr(""); }}>מייל אחר</button>
+              <button type="button" className="btn sm" disabled={busy} onClick={() => post("/api/auth/code", { email })}>שליחה חוזרת</button>
+            </div>
+          </form>
+        )}
+        {err && <p className="err" style={{ margin: 0 }} role="alert">{err}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Checkout({ s, me, onLogin, lines, subtotal, over, event, pickup, ret, onClose, onDone, setQty }: {
+  s: S; me: Me | null; onLogin: () => void; lines: { p: P; q: number }[]; subtotal: number; over: string[]; event: string; pickup: string; ret: string;
   onClose: () => void; onDone: (t: string) => void; setQty: (p: P, q: number) => void;
 }) {
-  const [f, setF] = useState({ customer_name: "", institution: "", phone: "", email: "", pickup_method: "self", pickup_time: "", address: "", notes: "", payment_method: s.bit_enabled ? "bit" : "on_pickup", signed_name: "", agree: false });
+  const [f, setF] = useState({ customer_name: me?.name || "", institution: me?.institution || "", phone: me?.phone || "", email: me?.email || "", pickup_method: "self", pickup_time: "", address: "", notes: "", payment_method: s.bit_enabled ? "bit" : "on_pickup", signed_name: "", agree: false });
   const [signature, setSignature] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const set = (k: string, v: any) => setF((x) => ({ ...x, [k]: v }));
+  // Fills in the saved details when the customer signs in while ordering.
+  useEffect(() => {
+    if (me) setF((x) => ({ ...x, customer_name: x.customer_name || me.name, institution: x.institution || me.institution, phone: x.phone || me.phone, email: x.email || me.email }));
+  }, [me]);
   const fee = f.pickup_method === "delivery" ? s.delivery_fee : 0;
   const total = subtotal + fee;
   const missing = [
@@ -218,7 +322,7 @@ function Checkout({ s, lines, subtotal, over, event, pickup, ret, onClose, onDon
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="co" style={{ position: "fixed", inset: 0, zIndex: 20, background: "rgba(5,6,15,.8)", overflowY: "auto" }}>
       <div className="wrap" style={{ maxWidth: 860, padding: "24px 16px 60px" }}>
-        <div className="card" style={{ padding: "22px clamp(16px, 4vw, 32px)", display: "flex", flexDirection: "column", gap: 22 }}>
+        <div className="glass neon-border" style={{ padding: "22px clamp(16px, 4vw, 32px)", display: "flex", flexDirection: "column", gap: 22, background: "#0f1124" }}>
           <div className="row" style={{ justifyContent: "space-between" }}>
             <h2 id="co" style={{ margin: 0, fontSize: 28 }}>3. השלמת ההזמנה</h2>
             <button className="btn sm" onClick={onClose}>חזרה לקטלוג</button>
@@ -246,7 +350,10 @@ function Checkout({ s, lines, subtotal, over, event, pickup, ret, onClose, onDon
           </section>
 
           <section>
-            <h3 style={{ margin: "0 0 10px", fontSize: 19 }}>פרטים</h3>
+            <div className="row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+              <h3 style={{ margin: 0, fontSize: 19 }}>פרטים</h3>
+              {!me && <button type="button" className="btn sm pink" onClick={onLogin}>יש לך חשבון? התחברות למילוי אוטומטי</button>}
+            </div>
             <div className="grid2">
               <label className="f">שם מלא *<input value={f.customer_name} onChange={(e) => set("customer_name", e.target.value)} autoComplete="name" /></label>
               <label className="f">מוסד / בית ספר (לא חובה)<input value={f.institution} onChange={(e) => set("institution", e.target.value)} /></label>

@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { sql, ready, reservedMap, getSettings, fillTerms } from "@/lib/db";
 import { sendMail, orderEmail } from "@/lib/mail";
+import { getCustomer } from "@/lib/customer";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
     }
     if (!want.size) return bad("הסל ריק");
 
+    const me = await getCustomer().catch(() => null);
     const token = crypto.randomBytes(16).toString("base64url");
     // One transaction that locks the ordered products, so two customers can't take the last unit at the same moment.
     const result = await sql.begin(async (tx) => {
@@ -53,16 +55,18 @@ export async function POST(req: Request) {
       const fee = method === "delivery" ? +s.delivery_fee : 0;
       const total = Math.round((subtotal + fee) * 100) / 100;
       const [o] = await tx`insert into orders (token, customer_name, institution, phone, email, event_date, pickup_date, return_date,
-          pickup_method, pickup_time, address, notes, payment_method, subtotal, delivery_fee, total, deposit, signature, signed_name, terms_text, signed_at)
+          pickup_method, pickup_time, address, notes, payment_method, subtotal, delivery_fee, total, deposit, signature, signed_name, terms_text, signed_at, customer_id)
         values (${token}, ${name}, ${str(b.institution, 120)}, ${phone}, ${email}, ${b.event_date}, ${b.pickup_date}, ${b.return_date},
           ${method}, ${str(b.pickup_time, 60)}, ${address}, ${str(b.notes, 1000)}, ${payment}, ${subtotal}, ${fee}, ${total}, ${+s.deposit},
-          ${signature}, ${str(b.signed_name, 100)}, ${fillTerms(s)}, now()) returning *, event_date::text, pickup_date::text, return_date::text`;
+          ${signature}, ${str(b.signed_name, 100)}, ${fillTerms(s)}, now(), ${me?.id ?? null}) returning *, event_date::text, pickup_date::text, return_date::text`;
       for (const p of prods)
         await tx`insert into order_items (order_id, product_id, code, name, qty, price) values (${o.id}, ${p.id}, ${p.code}, ${p.name}, ${want.get(p.id)!}, ${p.price})`;
       await tx`insert into order_events (order_id, text) values (${o.id}, 'ההזמנה התקבלה באתר וטופס האחריות נחתם')`;
       return { order: o, items: prods.map((p) => ({ code: p.code, name: p.name, qty: want.get(p.id)!, price: p.price })) };
     });
     if ("error" in result) return Response.json(result, { status: 409 });
+    // Saves the customer's details for her next order.
+    if (me) await sql`update customers set name = ${name}, phone = ${phone}, institution = ${str(b.institution, 120)} where id = ${me.id}`;
 
     const site = process.env.URL || new URL(req.url).origin;
     const from = { name: s.business_name, email: s.email };
