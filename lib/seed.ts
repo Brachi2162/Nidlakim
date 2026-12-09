@@ -1,48 +1,46 @@
-// The opening catalog: the 27 products from the rental catalog, plus the items from the price list.
-// Prices come from the final price list; items that weren't on it got an estimated price that can be changed in management.
+// The catalog from "נדלקים! קטלוג ומחירון השכרה תשפ״ז" (the price list with reduced prices).
+// Stock quantities come from the order cart; anything that changed can be fixed in the management site.
 export type SeedProduct = {
   code: string; name: string; description: string; category: string; unit: string;
-  price: number; stock: number; kind: "rent" | "sale"; image?: string;
+  price: number; stock: number; kind: "rent" | "sale" | "bundle"; image?: string; parts?: [string, number][];
 };
 
+export const CATALOG_VERSION = "2";
 const img = (c: string) => `/catalog/${c}.jpg`;
 
-export const CATEGORIES = ["תאורת אווירה", "במה ומקרנים", "זוהר לתלמידות", "קישוט ויצירה", "הופעות ובמה", "תוספות למכירה"];
-
 export const SEED: SeedProduct[] = [
-  { code: "A1", name: "וילון אורות 600 לד", description: "וילון חוטי אור 6×3 מ׳ עם 8 מצבי תאורה צבעוניים. רקע מושלם לבמה או לקיר כניסה.", category: "תאורת אווירה", unit: "יחידה", price: 25, stock: 4, kind: "rent", image: img("A1") },
-  { code: "A2", name: "שרשרת נורות זוהרות", description: "80 נורות עם חוטי לד בגוון חם, חיבור USB ושלט. לתלייה מעל שולחנות או בחצר.", category: "תאורת אווירה", unit: "יחידה", price: 15, stock: 1, kind: "rent", image: img("A2") },
-  { code: "A3", name: "חבילת 40 שרשראות פיות", description: "40 שרשראות לד צבעוניות באורך 1 מ׳, מופעלות בסוללה. למרכזי שולחן וצנצנות.", category: "תאורת אווירה", unit: "חבילה של 40", price: 25, stock: 1, kind: "rent", image: img("A3") },
-  { code: "A4", name: "אורות פיות עם פקק", description: "10 שרשראות אור חם בפקק, מתאימות לבקבוקים ולעיצוב שולחנות.", category: "תאורת אווירה", unit: "חבילה של 10", price: 10, stock: 1, kind: "rent", image: img("A4") },
-  { code: "A5", name: "חבל יוטה מואר", description: "חבל יוטה באורך 3 מ׳ עם 30 נורות בגוון חם, מופעל בסוללות.", category: "תאורת אווירה", unit: "יחידה", price: 10, stock: 1, kind: "rent", image: img("A5") },
-  { code: "A6", name: "מנורות מדוזה צבעוניות", description: "ערכת 4 מנורות RGB תלויות בצורת מדוזה, שמרחפות מעל הקהל.", category: "תאורת אווירה", unit: "ערכה של 4", price: 25, stock: 1, kind: "rent", image: img("A6") },
-  { code: "A7", name: "כדורי ירח זוהרים", description: "6 כדורי אור בצבעי קשת בגדלים מדורגים, לפינות צילום ולבמה.", category: "תאורת אווירה", unit: "סט של 6", price: 25, stock: 1, kind: "rent", image: img("A7") },
-  { code: "A8", name: "50 נרות לד צבעוניים", description: "50 נרות לד מהבהבים. מתאימים לשולחנות, לשירי שבת ולקטעים שקטים.", category: "תאורת אווירה", unit: "סט של 50", price: 25, stock: 1, kind: "rent" },
-  { code: "B1", name: "רחבת ריקודים מוארת", description: "רצפת לד 270×180 ס״מ בריבועים מתחלפים בצבעים עזים. לב האירוע.", category: "במה ומקרנים", unit: "יחידה", price: 150, stock: 1, kind: "rent", image: img("B1") },
-  { code: "B2", name: "פנס פאר לבמה RGB", description: "18 נוריות לד, שלט רחוק ומצב הפעלה לפי צליל. מאיר במה ורחבה.", category: "במה ומקרנים", unit: "יחידה", price: 15, stock: 3, kind: "rent", image: img("B2") },
-  { code: "B3", name: "מקרן אפקטים זהוב", description: "מקרן RGB עם אפקטים תאורתיים מסתחררים על התקרה והקירות.", category: "במה ומקרנים", unit: "יחידה", price: 25, stock: 1, kind: "rent", image: img("B3") },
-  { code: "B4", name: "מקרן גלקסיה וזוהר צפוני", description: "מקרן גלים ושמיים בשבעה צבעים, מופעל בקול. אווירה של מים ושמיים.", category: "במה ומקרנים", unit: "יחידה", price: 25, stock: 1, kind: "rent", image: img("B4") },
-  { code: "B5", name: "סט פנסי אור שחור UV", description: "פנסי UV שגורמים לכפפות, לשרוכים ולאביזרים הזוהרים לבלוט באולם חשוך.", category: "במה ומקרנים", unit: "סט", price: 35, stock: 1, kind: "rent" },
-  { code: "B6", name: "מקרן סטרוב צבעוני", description: "סטרוב RGB/UV לרגעי שיא בריקוד.", category: "במה ומקרנים", unit: "יחידה", price: 25, stock: 1, kind: "rent" },
-  { code: "B7", name: "מכונת בועות מוארת", description: "בועות עם תאורת לד, אפקט גדול בלי עשן ובלי להפעיל גלאי אש.", category: "במה ומקרנים", unit: "יחידה", price: 25, stock: 2, kind: "rent" },
-  { code: "C1", name: "מקלות קצף זוהרים", description: "מקלות קצף עם תאורת לד מהבהבת בצבעים מתחלפים.", category: "זוהר לתלמידות", unit: "יחידה", price: 1, stock: 50, kind: "rent", image: img("C1") },
-  { code: "C2", name: "משקפי ניאון", description: "משקפיים צבעוניים פלואורסצנטיים, ללא עדשות.", category: "זוהר לתלמידות", unit: "יחידה", price: 1, stock: 48, kind: "rent", image: img("C2") },
-  { code: "C3", name: "כפפות זוהרות – גדול", description: "כפפות ירוקות שזוהרות באור שחור, למופעים וריקודים.", category: "זוהר לתלמידות", unit: "זוג", price: 1, stock: 28, kind: "rent", image: img("C3") },
-  { code: "C4", name: "כפפות זוהרות – בינוני", description: "כפפות ירוקות רב־פעמיות שזוהרות בחושך.", category: "זוהר לתלמידות", unit: "זוג", price: 1, stock: 21, kind: "rent", image: img("C4") },
-  { code: "C5", name: "מקלות סיבים אופטיים", description: "מקלות אור עם סיבים זוהרים בצבעים מתחלפים.", category: "זוהר לתלמידות", unit: "יחידה", price: 1, stock: 24, kind: "rent", image: img("C5") },
-  { code: "C6", name: "שרוכים זוהרים", description: "שרוכי לד בצבעים מעורבים באורך 120 ס״מ.", category: "זוהר לתלמידות", unit: "זוג", price: 2, stock: 12, kind: "rent", image: img("C6") },
-  { code: "C7", name: "שרוכי כוכבים זוהרים", description: "שרוכים זוהרים בחושך עם דוגמת כוכבים.", category: "זוהר לתלמידות", unit: "זוג", price: 2, stock: 4, kind: "rent", image: img("C7") },
-  { code: "C8", name: "מניפת לד מתקפלת", description: "מניפת ריקוד עם תאורת לד בצבעים עזים.", category: "זוהר לתלמידות", unit: "יחידה", price: 3, stock: 1, kind: "rent", image: img("C8") },
-  { code: "C10", name: "כנפי אור זוהרות", description: "כנפי לד לבנות למופעי במה, מופעלות ב־3 סוללות AA.", category: "זוהר לתלמידות", unit: "יחידה", price: 20, stock: 1, kind: "rent", image: img("C10") },
-  { code: "D1", name: "ערכת קישוט ניאון", description: "4 פרנזים מנייר כסף ניאון עם לולאות תלייה. רקע צבעוני לאולם.", category: "קישוט ויצירה", unit: "ערכה של 4", price: 15, stock: 1, kind: "rent", image: img("D1") },
-  { code: "D4", name: "סט חישוק זוהר", description: "מקל זוהר וכדור חוף זוהר, למשחקים ולפעילות חצר בערב.", category: "קישוט ויצירה", unit: "סט", price: 10, stock: 1, kind: "rent", image: img("D4") },
-  { code: "E1", name: "מיקרופונים דמה – כסף", description: "4 מיקרופוני פלסטיק דמויי אמיתיים לתחפושות והופעות.", category: "הופעות ובמה", unit: "סט של 4", price: 8, stock: 1, kind: "rent", image: img("E1") },
-  { code: "E2", name: "24 מיקרופונים מנצנצים", description: "ערכת 24 מיקרופונים צבעוניים לשירה קבוצתית.", category: "הופעות ובמה", unit: "סט של 24", price: 15, stock: 2, kind: "rent", image: img("E2") },
-  { code: "C9", name: "גומיית שיער מאירה", description: "גומיית לד עם כמה מצבי תאורה. נשארת אצלכן למזכרת.", category: "תוספות למכירה", unit: "יחידה", price: 4, stock: 20, kind: "sale", image: img("C9") },
-  { code: "D2", name: "צבעי אקריליק זוהרים", description: "12 צבעים זוהרים בחושך, 30 מ״ל כל אחד, לפעילות יצירה. נשארים אצלכן.", category: "תוספות למכירה", unit: "ערכה", price: 30, stock: 1, kind: "sale", image: img("D2") },
-  { code: "D3", name: "אבני זוהר כחולות", description: "שקית אבנים פלואורסצנטיות שנטענות באור וזוהרות בחושך. נשארות אצלכן.", category: "תוספות למכירה", unit: "שקית", price: 5, stock: 20, kind: "sale", image: img("D3") },
-  { code: "F1", name: "נוזל בועות", description: "בקבוק נוזל למכונת הבועות.", category: "תוספות למכירה", unit: "בקבוק", price: 8, stock: 10, kind: "sale" },
-  { code: "F2", name: "צמיד זוהר למזכרת", description: "צמיד זוהר שבירה, נשאר אצל המשתתפות.", category: "תוספות למכירה", unit: "יחידה", price: 1.5, stock: 100, kind: "sale" },
+  // Packages
+  { code: "P1", name: "כיתה זוהרת", description: "כל מה שצריך למסיבת זוהר כיתתית: כל בת מקבלת משקפי ניאון, מקל סיבים אופטיים וזוג כפפות זוהרות, ופנסי האור השחור ומקרן הסטרוב מדליקים את כל החדר.", category: "חבילות משתלמות", unit: "חבילה", price: 79, stock: 0, kind: "bundle", image: img("P1"), parts: [["C1", 35], ["C2", 35], ["C3", 35], ["B2", 1], ["B3", 1]] },
+  { code: "P2", name: "מופע על הבמה", description: "במה מוכנה להופעה: שלושה פנסי פאר צובעים את הבמה, וילון האורות יוצר רקע מנצנץ, כנפי האור מוסיפות רגע מרהיב, ו־24 מיקרופונים לכל המקהלה.", category: "חבילות משתלמות", unit: "חבילה", price: 79, stock: 0, kind: "bundle", image: img("P2"), parts: [["B1", 3], ["B5", 1], ["B6", 1], ["A1", 1]] },
+  { code: "P3", name: "אולם של אור", description: "החבילה שהופכת אולם שלם: שני וילונות אורות על הקירות, שלושה פנסי במה, 50 נרות לד על השולחנות, שרשראות פיות ומכונת בועות לרגע השיא.", category: "חבילות משתלמות", unit: "חבילה", price: 115, stock: 0, kind: "bundle", image: img("P3"), parts: [["A1", 2], ["B1", 3], ["A5", 1], ["A3", 1], ["B4", 1]] },
+  { code: "P4", name: "פינת צילום", description: "פינה שכולן ירצו להצטלם בה: וילון אורות כרקע, כדורי ירח צבעוניים בקדמת התמונה ופרנזים מנצנצים בצבעי ניאון.", category: "חבילות משתלמות", unit: "חבילה", price: 39, stock: 0, kind: "bundle", image: img("P4"), parts: [["A1", 1], ["A4", 1], ["D1", 1]] },
+  { code: "P5", name: "ערב קסום", description: "אווירה רכה וחלומית: נרות לד ושרשראות פיות על השולחנות, שרשרת נורות חמה מלמעלה, כדורי ירח ומכונת בועות מוארת.", category: "חבילות משתלמות", unit: "חבילה", price: 69, stock: 0, kind: "bundle", image: img("P5"), parts: [["A4", 1], ["A5", 1], ["A3", 1], ["A2", 1], ["B4", 1]] },
+  { code: "P6", name: "הכול כלול", description: "בלי לחשוב פעמיים: כל התאורה וציוד הבמה, אביזרי זוהר ל־50 בנות ופינת צילום מוכנה. מתאים לאירוע הגדול של השנה.", category: "חבילות משתלמות", unit: "חבילה", price: 229, stock: 0, kind: "bundle", image: img("P6"),
+    parts: [["A1", 2], ["A2", 1], ["A3", 1], ["A4", 1], ["A5", 1], ["D1", 1], ["B1", 3], ["B2", 1], ["B3", 1], ["B4", 1], ["B5", 1], ["B6", 1], ["C1", 50], ["C2", 50], ["C3", 50]] },
+  { code: "P7", name: "3 פנסי פאר לבמה", description: "שלושה פנסי פאר RGB במחיר מוזל, לבמה מוארת מכל הכיוונים.", category: "חבילות משתלמות", unit: "סט של 3", price: 30, stock: 0, kind: "bundle", image: img("B1"), parts: [["B1", 3]] },
+  // Ambient lighting
+  { code: "A1", name: "וילון אורות 600 לד", description: "הפריט שהופך אולם רגיל לאולם חגיגי. וילון של חוטי אור שנתלה מקצה לקצה ויוצר קיר שלם של נקודות אור מנצנצות, עם 8 מצבי תאורה. 600 נורות, 6×3 מטר, לתלייה בפנים ובחוץ.", category: "תאורת אווירה", unit: "יחידה", price: 20, stock: 4, kind: "rent", image: img("A1") },
+  { code: "A2", name: "שרשרת נורות זוהרות", description: "נורות בסגנון וינטג׳ עם חוטי לד זוהרים בתוכן, באור חם ונעים. 8 נורות, 80 נקודות לד, חיבור USB. נתלית מעל שולחנות, בכניסה או בחצר.", category: "תאורת אווירה", unit: "יחידה", price: 12, stock: 1, kind: "rent", image: img("A2") },
+  { code: "A3", name: "10 שרשראות פיות בפקק", description: "10 פקקים, ובכל אחד שרשרת נורות זעירות שנכנסת לבקבוק או לצנצנת. תוך דקה מקבלים מרכזי שולחן מנצנצים. סוללות כלולות.", category: "תאורת אווירה", unit: "חבילה של 10", price: 8, stock: 1, kind: "rent", image: img("A3") },
+  { code: "A4", name: "כדורי ירח זוהרים", description: "שישה כדורי אור בגדלים מדורגים, עם מרקם של ירח ובגווני קשת רכים. לפינת צילום, לקצה הבמה או למרכז השולחן.", category: "תאורת אווירה", unit: "סט של 6", price: 20, stock: 1, kind: "rent", image: img("A4") },
+  { code: "A5", name: "50 נרות לד צבעוניים", description: "חמישים נרות לד מהבהבים שמתחלפים בין 7 צבעים. כל הקסם של נרות, בלי אש ובלי דאגה. סוללות כלולות.", category: "תאורת אווירה", unit: "סט של 50", price: 20, stock: 1, kind: "rent", image: img("A5") },
+  { code: "D1", name: "ערכת קישוט ניאון", description: "ארבעה וילונות פרנזים מנייר כסף בצבעי ניאון: ורוד, כחול, סגול וירוק. זוהרים באור שחור, מושלמים לרקע במה ולפינת צילום.", category: "תאורת אווירה", unit: "סט של 4", price: 12, stock: 1, kind: "rent", image: img("D1") },
+  // Stage
+  { code: "B1", name: "פנס פאר לבמה RGB", description: "פנס במה מקצועי עם 18 נוריות צבעוניות. שלט רחוק, או מצב שבו הוא מגיב למוזיקה ומשנה צבע לפי הקצב. 3 פנסים ב־₪30 בחבילת השלישייה.", category: "במה והופעות", unit: "יחידה", price: 12, stock: 3, kind: "rent", image: img("B1") },
+  { code: "B2", name: "סט פנסי אור שחור UV", description: "הבסיס לכל מסיבת זוהר: 2 פנסי הצפה UV ופס אור שחור 2.5 מ׳, שמדליקים כל דבר לבן, פלואורסצנטי וזוהר באולם שלם.", category: "במה והופעות", unit: "סט", price: 28, stock: 1, kind: "rent", image: img("B2") },
+  { code: "B3", name: "מקרן סטרוב צבעוני", description: "מקרן אפקטים עם 5 עיניים שמפזר אלומות צבע, הבהובים ואור UV על התקרה והקירות. שלט רחוק או הפעלה לפי צליל.", category: "במה והופעות", unit: "יחידה", price: 20, stock: 1, kind: "rent", image: img("B3") },
+  { code: "B4", name: "מכונת בועות מוארת", description: "מכונת בועות אוטומטית עם תאורת לד, שממלאת את הבמה בענן בועות צבעוני. זווית מתכווננת. נוזל בועות בתוספות.", category: "במה והופעות", unit: "יחידה", price: 20, stock: 2, kind: "rent", image: img("B4") },
+  { code: "B5", name: "כנפי אור זוהרות", description: "כנפי לד לבנות שנפתחות כמו פרפר מואר ברגע שמרימים את הידיים. אורך 110 ס״מ, 3 סוללות AA כלולות.", category: "במה והופעות", unit: "יחידה", price: 16, stock: 1, kind: "rent", image: img("B5") },
+  { code: "B6", name: "24 מיקרופונים מנצנצים", description: "סט של 24 מיקרופונים מנצנצים עם ספוג צבעוני, לכל אחת מיקרופון משלה. למקהלה, להצגה ולתמונה קבוצתית.", category: "במה והופעות", unit: "סט של 24", price: 12, stock: 2, kind: "rent", image: img("B6") },
+  // Glow for students
+  { code: "C1", name: "משקפי ניאון", description: "משקפי תריס בצבעי ניאון עזים, בלי עדשות. זוהרים במיוחד תחת אור שחור.", category: "זוהר לתלמידות", unit: "יחידה", price: 0.8, stock: 48, kind: "rent", image: img("C1") },
+  { code: "C2", name: "מקלות סיבים אופטיים", description: "מקל אור עם עשרות סיבים אופטיים שמחליפים צבעים, כמו זיקוק קטן ביד. סוללות כלולות.", category: "זוהר לתלמידות", unit: "יחידה", price: 0.8, stock: 24, kind: "rent", image: img("C2") },
+  { code: "C3", name: "כפפות זוהרות", description: "כפפות ירוק ניאון שזוהרות באור שחור. בריקוד ידיים בחושך רואים רק את הכפות זזות.", category: "זוהר לתלמידות", unit: "זוג", price: 0.8, stock: 49, kind: "rent", image: img("C3") },
+  { code: "C4", name: "מניפת לד", description: "מניפה מתקפלת עם פסי לד בכל צבעי הקשת. פותחים ומנופפים, ונוצרת קשת אור בתנועה.", category: "זוהר לתלמידות", unit: "יחידה", price: 2.5, stock: 1, kind: "rent", image: img("C4") },
+  // Add-ons
+  { code: "E1", name: "נוזל בועות", description: "בקבוק מילוי למכונת הבועות.", category: "תוספות", unit: "בקבוק", price: 6, stock: 10, kind: "sale", image: img("E1") },
+  { code: "E2", name: "גומיית שיער מאירה", description: "מזכרת שנשארת אצל כל בת.", category: "תוספות", unit: "יחידה", price: 3, stock: 20, kind: "sale" },
+  { code: "E3", name: "צמיד זוהר", description: "צמידים צבעוניים לכל המשתתפות. נשארים אצלכן.", category: "תוספות", unit: "יחידה", price: 1.2, stock: 100, kind: "sale", image: img("E3") },
 ];
 
 export const DEFAULT_SETTINGS: Record<string, string> = {
@@ -50,16 +48,18 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   tagline: "השמחה שלך, באור אחר",
   phone: "054-854-2902",
   email: "brw2902@gmail.com",
+  area: "ביתר עילית · אפשרות הגעה לירושלים ולבית שמש",
   deposit: "100",
   min_order: "50",
   delivery_enabled: "1",
   delivery_fee: "50",
   pickup_address: "",
-  pickup_hours: "א׳–ה׳ 16:00–20:00, בתיאום מראש",
+  pickup_hours: "בתיאום מראש",
   bit_enabled: "1",
   bit_phone: "054-854-2902",
   payment_link: "",
   late_fee: "20",
+  catalog_version: "0",
   terms: `אני מאשרת שקיבלתי את הפריטים שבהזמנה במצב תקין, ואני אחראית עליהם מרגע האיסוף ועד ההחזרה.
 1. הפריטים יוחזרו עד תאריך ההחזרה שבהזמנה, שלמים, נקיים ובאותה אריזה.
 2. על כל יום איחור בהחזרה ייגבו {late_fee} ₪.

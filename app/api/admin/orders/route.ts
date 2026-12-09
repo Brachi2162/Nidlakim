@@ -1,4 +1,4 @@
-import { sql, ready, reservedMap, getSettings } from "@/lib/db";
+import { sql, ready, reservedMap, getSettings, bundleParts } from "@/lib/db";
 import { isAdmin, deny } from "@/lib/auth";
 import { sendMail, orderEmail } from "@/lib/mail";
 
@@ -16,7 +16,10 @@ export async function GET(req: Request) {
     if (!o) return Response.json({ error: "לא נמצא" }, { status: 404 });
     const items = await sql`select i.*, i.price::float, p.stock, p.kind from order_items i join products p on p.id = i.product_id where order_id = ${id} order by i.code`;
     const events = await sql`select at, text from order_events where order_id = ${id} order by at desc`;
-    return Response.json({ order: o, items, events });
+    const parts = await bundleParts();
+    // For a bundle, shows exactly what to pack.
+    const withParts = items.map((i: any) => ({ ...i, parts: i.kind === "bundle" ? (parts.get(i.product_id) || []).map((x) => `${x.name} ×${x.qty * i.qty}`).join(" · ") : "" }));
+    return Response.json({ order: o, items: withParts, events });
   }
   const from = u.searchParams.get("from") || "1900-01-01", to = u.searchParams.get("to") || "2999-12-31";
   const orders = await sql`

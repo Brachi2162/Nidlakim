@@ -245,7 +245,7 @@ function OrderDrawer({ id, onClose, onChanged, onAuth }: { id: number; onClose: 
             <div><div className="mut" style={{ fontSize: 13 }}>החזרה עד</div>{he(o.return_date)}</div>
           </section>
           <table><tbody>
-            {d.items.map((i: any) => <tr key={i.id}><td>{i.code}</td><td>{i.name}</td><td>×{i.qty}</td><td>{money(i.qty * i.price)}</td></tr>)}
+            {d.items.map((i: any) => <tr key={i.id}><td>{i.code}</td><td>{i.name}{i.parts && <div className="mut" style={{ fontSize: 12 }}>לארוז: {i.parts}</div>}</td><td>×{i.qty}</td><td>{money(i.qty * i.price)}</td></tr>)}
             {Number(o.delivery_fee) > 0 && <tr><td></td><td>משלוח</td><td></td><td>{money(o.delivery_fee)}</td></tr>}
             <tr><td></td><td><b>סה״כ</b></td><td></td><td><b>{money(o.total)}</b></td></tr>
           </tbody></table>
@@ -276,7 +276,7 @@ function OrderDrawer({ id, onClose, onChanged, onAuth }: { id: number; onClose: 
   );
 }
 
-const EMPTY = { id: 0, code: "", name: "", description: "", category: "", unit: "יחידה", price: 0, stock: 1, kind: "rent", active: true, sort: 0, image: "" };
+const EMPTY = { id: 0, code: "", name: "", description: "", category: "", unit: "יחידה", price: 0, stock: 1, kind: "rent", active: true, sort: 0, image: "", parts: "" };
 
 function Products({ onAuth }: { onAuth: (e: any) => void }) {
   const today = iso(new Date());
@@ -296,15 +296,15 @@ function Products({ onAuth }: { onAuth: (e: any) => void }) {
       {err && <p className="err">{err}</p>}
       <div className="card" style={{ overflowX: "auto" }}>
         <table>
-          <thead><tr><th></th><th>מק״ט</th><th>מוצר</th><th>מחיר</th><th>במלאי</th><th>תפוס</th><th>פנוי</th><th></th></tr></thead>
+          <thead><tr><th></th><th>מק״ט</th><th>מוצר</th><th>מחיר</th><th>במלאי / תכולה</th><th>תפוס</th><th>פנוי</th><th></th></tr></thead>
           <tbody>{list.map((p) => (
             <tr key={p.id} style={{ opacity: p.active ? 1 : 0.5 }}>
               <td style={{ width: 56 }}><div style={{ width: 46, borderRadius: 8, overflow: "hidden" }}><Thumb p={p} h={46} /></div></td>
               <td>{p.code}</td>
-              <td><b>{p.name}</b>{!p.active && " (מוסתר)"}{p.kind === "sale" && <span className="chip" style={{ marginInlineStart: 6 }}>למכירה</span>}<div className="mut" style={{ fontSize: 13 }}>{p.category} · {p.unit}</div></td>
-              <td>{money(p.price)}</td><td>{p.stock}</td>
-              <td style={{ color: p.reserved ? "var(--warn)" : undefined }}>{p.reserved}</td>
-              <td style={{ color: p.stock - p.reserved <= 0 ? "var(--bad)" : "var(--acc)", fontWeight: 700 }}>{Math.max(0, p.stock - p.reserved)}</td>
+              <td><b>{p.name}</b>{!p.active && " (מוסתר)"}{p.kind === "sale" && <span className="chip" style={{ marginInlineStart: 6 }}>למכירה</span>}{p.kind === "bundle" && <span className="chip" style={{ marginInlineStart: 6 }}>חבילה</span>}<div className="mut" style={{ fontSize: 13 }}>{p.category} · {p.unit}</div></td>
+              <td>{money(p.price)}</td><td>{p.kind === "bundle" ? <span className="mut" style={{ fontSize: 12 }} dir="ltr">{p.parts}</span> : p.stock}</td>
+              <td style={{ color: p.reserved ? "var(--warn)" : undefined }}>{p.kind === "bundle" ? "" : p.reserved}</td>
+              <td style={{ color: p.free <= 0 ? "var(--bad)" : "var(--acc)", fontWeight: 700 }}>{p.free}</td>
               <td><button className="btn sm" onClick={() => setEdit({ ...p })}>עריכה</button></td>
             </tr>))}
           </tbody>
@@ -357,10 +357,12 @@ function ProductForm({ p, cats, onClose, onSaved, onAuth }: { p: any; cats: stri
           <label className="f">קטגוריה<input list="cats" value={f.category} onChange={(e) => set("category", e.target.value)} /><datalist id="cats">{cats.map((c) => <option key={c} value={c} />)}</datalist></label>
           <label className="f">יחידה (למשל: יחידה, זוג, סט של 6)<input value={f.unit} onChange={(e) => set("unit", e.target.value)} /></label>
           <label className="f">מחיר ליחידה ₪<input type="number" min={0} step="0.5" value={f.price} onChange={(e) => set("price", e.target.value)} /></label>
-          <label className="f">כמה יש במלאי<input type="number" min={0} value={f.stock} onChange={(e) => set("stock", e.target.value)} /></label>
-          <label className="f">סוג<select value={f.kind} onChange={(e) => set("kind", e.target.value)}><option value="rent">להשכרה (חוזר אלייך)</option><option value="sale">למכירה (נשאר אצל הלקוחה)</option></select></label>
+          {f.kind !== "bundle" && <label className="f">כמה יש במלאי<input type="number" min={0} value={f.stock} onChange={(e) => set("stock", e.target.value)} /></label>}
+          <label className="f">סוג<select value={f.kind} onChange={(e) => set("kind", e.target.value)}><option value="rent">להשכרה (חוזר אלייך)</option><option value="sale">למכירה (נשאר אצל הלקוחה)</option><option value="bundle">חבילה (כמה פריטים יחד)</option></select></label>
           <label className="f">סדר בקטלוג (מספר קטן = למעלה)<input type="number" value={f.sort} onChange={(e) => set("sort", e.target.value)} /></label>
         </div>
+        {f.kind === "bundle" && <label className="f">מה בחבילה: מק״ט×כמות, מופרדים בפסיקים (למשל C1×35, B2×1). המלאי של החבילה מחושב לבד לפי הפריטים.
+          <input value={f.parts || ""} onChange={(e) => set("parts", e.target.value)} dir="ltr" style={{ textAlign: "right" }} /></label>}
         <label className="f">תיאור<textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} /></label>
         <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={f.active} onChange={(e) => set("active", e.target.checked)} />מוצג באתר</label>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
@@ -371,7 +373,7 @@ function ProductForm({ p, cats, onClose, onSaved, onAuth }: { p: any; cats: stri
 }
 
 const FIELDS: [string, string, string?][] = [
-  ["business_name", "שם העסק"], ["tagline", "סלוגן"], ["phone", "טלפון"], ["email", "מייל העסק (אליו מגיעות ההזמנות)"],
+  ["business_name", "שם העסק"], ["tagline", "סלוגן"], ["area", "אזור שירות"], ["phone", "טלפון"], ["email", "מייל העסק (אליו מגיעות ההזמנות)"],
   ["deposit", "פיקדון ₪"], ["min_order", "מינימום הזמנה ₪"], ["late_fee", "קנס איחור ליום ₪"], ["delivery_fee", "מחיר משלוח ₪"],
   ["pickup_address", "כתובת איסוף (נשלחת רק אחרי אישור)"], ["pickup_hours", "שעות איסוף והחזרה"],
   ["bit_phone", "מספר לתשלום בביט / פייבוקס"], ["payment_link", "קישור לדף תשלום באשראי (אם תפתחי סליקה)"], ["terms", "טופס אחריות", "area"],

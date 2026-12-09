@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { SEED, DEFAULT_SETTINGS } from "./seed";
+import { SEED, DEFAULT_SETTINGS, CATALOG_VERSION } from "./seed";
 
 const url = process.env.DATABASE_URL;
 
@@ -62,15 +62,27 @@ async function init() {
         token_hash text primary key, customer_id int not null references customers(id) on delete cascade,
         expires_at timestamptz not null, created_at timestamptz not null default now());
       alter table orders add column if not exists customer_id int references customers(id);
+      create table if not exists bundle_items (
+        bundle_id int not null references products(id) on delete cascade, product_id int not null references products(id),
+        qty int not null check (qty > 0), primary key (bundle_id, product_id));
     `);
     for (const [k, v] of Object.entries(DEFAULT_SETTINGS))
       await tx`insert into settings (key, value) values (${k}, ${v}) on conflict do nothing`;
-    const [{ n }] = await tx`select count(*)::int as n from products`;
-    if (n === 0) {
+    // Loads the catalog. When a new catalog version arrives, the old products are hidden (old orders keep pointing at them)
+    // and the new catalog goes in with its bundles.
+    const [{ value: ver }] = await tx`select value from settings where key = 'catalog_version'`;
+    if (ver !== CATALOG_VERSION) {
+      await tx`update products set active = false, code = code || '-old' || id::text where code not like '%-old%'`;
       let i = 0;
-      for (const p of SEED)
-        await tx`insert into products (code, name, description, category, unit, price, stock, kind, image_url, sort)
-          values (${p.code}, ${p.name}, ${p.description}, ${p.category}, ${p.unit}, ${p.price}, ${p.stock}, ${p.kind}, ${p.image ?? null}, ${i++ * 10})`;
+      const ids = new Map<string, number>();
+      for (const p of SEED) {
+        const [r] = await tx`insert into products (code, name, description, category, unit, price, stock, kind, image_url, sort)
+          values (${p.code}, ${p.name}, ${p.description}, ${p.category}, ${p.unit}, ${p.price}, ${p.stock}, ${p.kind}, ${p.image ?? null}, ${i++ * 10}) returning id`;
+        ids.set(p.code, r.id);
+      }
+      for (const p of SEED) for (const [c, q] of p.parts || [])
+        await tx`insert into bundle_items (bundle_id, product_id, qty) values (${ids.get(p.code)!}, ${ids.get(c)!}, ${q})`;
+      await tx`update settings set value = ${CATALOG_VERSION} where key = 'catalog_version'`;
     }
   });
 }
@@ -85,18 +97,40 @@ export const ACTIVE = ["new", "approved", "picked_up"];
 
 // How many units of each product are taken in the date range.
 // Rental items are held from pickup to return (an order already picked up that's late stays held until it comes back).
-// Sale items leave stock for good once ordered and not cancelled.
+// Sale items leave stock for good once ordered and not cancelled. A bundle holds each of its parts.
 export async function reservedMap(from: string, to: string, tx: postgres.Sql | postgres.TransactionSql = sql, excludeOrder = 0) {
   const rows = await tx`
-    select i.product_id, sum(i.qty)::int as qty
-    from order_items i join orders o on o.id = i.order_id join products p on p.id = i.product_id
-    where o.id <> ${excludeOrder} and (
-      (p.kind = 'sale' and o.status <> 'cancelled')
-      or (p.kind = 'rent' and o.status in ('new','approved','picked_up')
-          and o.pickup_date <= ${to}::date
-          and (case when o.status = 'picked_up' then greatest(o.return_date, current_date) else o.return_date end) >= ${from}::date))
-    group by i.product_id`;
+    with lines as (
+      select o.status, o.pickup_date, o.return_date, i.product_id, i.qty
+      from order_items i join orders o on o.id = i.order_id
+      where o.id <> ${excludeOrder} and o.status <> 'cancelled'),
+    exp as (
+      select l.status, l.pickup_date, l.return_date, l.product_id as pid, l.qty as q from lines l
+      union all
+      select l.status, l.pickup_date, l.return_date, b.product_id, l.qty * b.qty from lines l join bundle_items b on b.bundle_id = l.product_id)
+    select e.pid as product_id, sum(e.q)::int as qty from exp e join products p on p.id = e.pid
+    where p.kind = 'sale'
+      or (p.kind = 'rent' and e.status in ('new','approved','picked_up')
+          and e.pickup_date <= ${to}::date
+          and (case when e.status = 'picked_up' then greatest(e.return_date, current_date) else e.return_date end) >= ${from}::date)
+    group by e.pid`;
   return new Map<number, number>(rows.map((r) => [r.product_id as number, r.qty as number]));
+}
+
+export type Part = { bundle_id: number; product_id: number; qty: number; code: string; name: string };
+export async function bundleParts(tx: postgres.Sql | postgres.TransactionSql = sql): Promise<Map<number, Part[]>> {
+  const rows = await tx`select b.bundle_id, b.product_id, b.qty, p.code, p.name from bundle_items b join products p on p.id = b.product_id order by p.code`;
+  const m = new Map<number, Part[]>();
+  for (const r of rows as any as Part[]) m.set(r.bundle_id, [...(m.get(r.bundle_id) || []), r]);
+  return m;
+}
+
+// How many of a product can be ordered: for a bundle, by its scarcest part.
+export function freeOf(p: { id: number; kind: string; stock: number }, stockById: Map<number, number>, reserved: Map<number, number>, parts: Map<number, Part[]>) {
+  if (p.kind !== "bundle") return Math.max(0, p.stock - (reserved.get(p.id) || 0));
+  const ps = parts.get(p.id) || [];
+  if (!ps.length) return 0;
+  return Math.max(0, Math.min(...ps.map((x) => Math.floor(((stockById.get(x.product_id) || 0) - (reserved.get(x.product_id) || 0)) / x.qty))));
 }
 
 export function imageSrc(p: { id: number; image_url: string | null; has_image?: boolean; updated?: string }) {

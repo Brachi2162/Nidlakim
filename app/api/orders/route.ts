@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { sql, ready, reservedMap, getSettings, fillTerms } from "@/lib/db";
+import { sql, ready, reservedMap, getSettings, fillTerms, bundleParts } from "@/lib/db";
 import { sendMail, orderEmail } from "@/lib/mail";
 import { getCustomer } from "@/lib/customer";
 
@@ -41,13 +41,23 @@ export async function POST(req: Request) {
     // One transaction that locks the ordered products, so two customers can't take the last unit at the same moment.
     const result = await sql.begin(async (tx) => {
       const ids = [...want.keys()].sort((a, c) => a - c);
-      const prods = await tx`select id, code, name, price::float, stock, kind, active from products where id in ${tx(ids)} order by id for update`;
+      const prods = await tx`select id, code, name, price::float, stock, kind, active from products where id in ${tx(ids)} order by id`;
       if (prods.length !== ids.length || prods.some((p) => !p.active)) return { error: "אחד הפריטים כבר לא זמין בקטלוג. רענני את העמוד." };
+      // What the order actually takes from stock: single items, plus every part of every bundle.
+      const parts = await bundleParts(tx);
+      const need = new Map<number, number>();
+      for (const p of prods) {
+        if (p.kind === "bundle") for (const x of parts.get(p.id) || []) need.set(x.product_id, (need.get(x.product_id) || 0) + x.qty * want.get(p.id)!);
+        else need.set(p.id, (need.get(p.id) || 0) + want.get(p.id)!);
+      }
+      const baseIds = [...need.keys()].sort((a, c) => a - c);
+      // Locks the stock items, so two customers can't take the last unit at the same moment.
+      const base = await tx`select id, name, stock from products where id in ${tx(baseIds)} order by id for update`;
       const res = await reservedMap(b.pickup_date, b.return_date, tx);
       const short: string[] = [];
-      for (const p of prods) {
+      for (const p of base) {
         const free = p.stock - (res.get(p.id) || 0);
-        if (want.get(p.id)! > free) short.push(`${p.name}: נשארו ${Math.max(0, free)}`);
+        if (need.get(p.id)! > free) short.push(`${p.name}: צריך ${need.get(p.id)}, פנויים ${Math.max(0, free)}`);
       }
       if (short.length) return { error: "אין מספיק במלאי לתאריכים האלה. " + short.join(" · "), short: true };
       const subtotal = prods.reduce((t, p) => t + p.price * want.get(p.id)!, 0);

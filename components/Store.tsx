@@ -2,8 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Signature from "./Signature";
 
-type P = { id: number; code: string; name: string; description: string; category: string; unit: string; price: number; kind: string; stock: number; image: string; available: number | null };
-type S = { business_name: string; tagline: string; phone: string; email: string; deposit: number; min_order: number; delivery_enabled: boolean; delivery_fee: number; pickup_address: string; pickup_hours: string; terms: string; card_available: boolean; bit_enabled: boolean; bit_phone: string };
+type P = { id: number; code: string; name: string; description: string; category: string; unit: string; price: number; kind: string; stock: number; image: string; available: number | null; parts?: { code: string; name: string; qty: number }[] };
+type S = { business_name: string; tagline: string; phone: string; email: string; deposit: number; min_order: number; delivery_enabled: boolean; delivery_fee: number; pickup_address: string; pickup_hours: string; terms: string; card_available: boolean; bit_enabled: boolean; bit_phone: string; area: string };
 
 const money = (n: number) => "₪" + n.toLocaleString("he-IL", { maximumFractionDigits: 2 });
 const iso = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
@@ -68,7 +68,8 @@ export default function Store() {
   const count = lines.reduce((t, l) => t + l.q, 0);
   const over = lines.filter((l) => l.p.available !== null && l.q > l.p.available);
   const cats = ["הכול", ...Array.from(new Set(products.map((p) => p.category)))];
-  const shown = products.filter((p) => cat === "הכול" || p.category === cat);
+  const shown = products.filter((p) => p.kind !== "bundle" && (cat === "הכול" || p.category === cat));
+  const bundles = products.filter((p) => p.kind === "bundle" && (cat === "הכול" || p.category === cat));
 
   const setQty = (p: P, q: number) => {
     const max = p.available ?? p.stock;
@@ -77,13 +78,13 @@ export default function Store() {
   };
 
   if (!s && err) return <div className="wrap" style={{ paddingTop: 60 }}><p className="err">{err}</p></div>;
-  const hero = products.filter((p) => p.image).slice(0, 6);
+  const hero = products.filter((p) => p.image && p.kind !== "bundle").slice(0, 6);
 
   return (
     <div style={{ paddingBottom: count ? 120 : 30 }}>
       <div className="topbar">
         <div className="wrap row" style={{ justifyContent: "space-between", padding: "10px 20px" }}>
-          <a href="/" className="logo">{s?.business_name || "נדלקים!"}</a>
+          <a href="/" className="logo">🎀 {s?.business_name || "נדלקים!"}</a>
           <div className="row" style={{ gap: 8 }}>
             {s && <a className="btn sm" href={`tel:${s.phone.replace(/\D/g, "")}`} aria-label={`התקשרות ${s.phone}`}>📞 <span dir="ltr" className="phone-num">{s.phone}</span></a>}
             {me ? <AccountMenu me={me} onOut={() => setMe(null)} /> : <button className="btn sm pink" onClick={() => setLogin(true)}>התחברות</button>}
@@ -101,7 +102,7 @@ export default function Store() {
             <p style={{ margin: "18px 0 0", color: "var(--soft)", fontSize: 18, maxWidth: 520 }}>וילונות לד, פנסי במה, רחבת ריקודים מוארת ואביזרי זוהר לכל המשתתפות. בוחרים תאריך, רואים מה פנוי ומזמינים בכמה לחיצות.</p>
             <div className="row" style={{ marginTop: 24 }}>
               <a className="btn pri" href="#dates" style={{ minHeight: 52, fontSize: 18, padding: "0 26px" }}>להזמנה ←</a>
-              {s && <span className="mut" style={{ fontSize: 14 }}>סוללות כלולות · פיקדון {money(s.deposit)} מוחזר</span>}
+              {s && <span className="mut" style={{ fontSize: 14 }}>סוללות כלולות · מינימום הזמנה {money(s.min_order)}<br />📍 {s.area}</span>}
             </div>
           </div>
           <div className="collage" aria-hidden>{hero.map((p) => <img key={p.id} src={p.image} alt="" />)}</div>
@@ -130,10 +131,35 @@ export default function Store() {
           <div><h2 style={{ margin: 0, fontSize: 26 }}>בוחרים מה מדליק אתכן</h2>
             <p className="mut" style={{ margin: 0, fontSize: 15 }}>{datesOk ? `זמינות לתאריכים ${heDate(pickup)} עד ${heDate(ret)}` : "בחרי קודם תאריך, ואז תראי כמה פנוי מכל פריט"}{loading && " · מעדכן…"}</p></div>
         </div>
-        <nav aria-label="קטגוריות" className="chipnav" style={{ position: "sticky", top: 58, zIndex: 5, padding: "10px 0", background: "rgba(7,8,15,.85)", backdropFilter: "blur(8px)" }}>
+        <nav aria-label="קטגוריות" className="chipnav" style={{ position: "sticky", top: 58, zIndex: 5, padding: "10px 0", background: "rgba(11,15,62,.9)", backdropFilter: "blur(8px)" }}>
           {cats.map((c) => <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}>{c}</button>)}
         </nav>
         {err && <p className="err">{err}</p>}
+        {bundles.length > 0 && <>
+          <div className="sechead" style={{ ["--c" as any]: "#ffc83d" }}><span className="num">★</span><div><h2>חבילות משתלמות</h2><p className="mut" style={{ margin: 0 }}>הכול מוכן מראש. בוחרים חבילה ונדלקים</p></div></div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 520px), 1fr))", gap: 22 }}>
+            {bundles.map((p, i) => {
+              const q = cart[p.id] || 0, av = p.available, none = av === 0;
+              return (
+                <article key={p.id} className="bcard" style={{ ["--c" as any]: ["#c6ff3d", "#4fe3ff", "#ff4fb8", "#ffc83d"][i % 4], opacity: none && !q ? 0.55 : 1 }}>
+                  <Thumb p={p} />
+                  <div style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
+                    <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+                      <h3 style={{ margin: 0, fontSize: 28 }}>{p.name}</h3>
+                      <span className="bprice">₪{p.price}</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 15 }}><span className="inc">בחבילה: </span>{(p.parts || []).map((x) => `${x.qty > 1 ? x.qty + " " : ""}${x.name}`).join(" · ")}</p>
+                    <p className="mut" style={{ margin: 0, fontSize: 14 }}>{p.description}</p>
+                    {av !== null && <span className="ctag" style={{ alignSelf: "flex-start", ["--c" as any]: none ? "#ff6b7a" : undefined }}>{none ? "לא פנוי בתאריכים האלה" : `פנוי בתאריכים שבחרת${av > 1 ? ` (${av})` : ""}`}</span>}
+                    {q === 0 ? <button className="btn pri" style={{ alignSelf: "flex-start", marginTop: "auto" }} disabled={!datesOk || none} onClick={() => setQty(p, 1)}>{datesOk ? "להזמנת החבילה ←" : "בחרי תאריך קודם"}</button>
+                      : <div className="row" style={{ gap: 8, marginTop: "auto" }}><b>בהזמנה ×{q}</b><button className="btn sm" onClick={() => setQty(p, q - 1)}>הסרה</button>
+                          <button className="btn sm" disabled={av !== null && q >= av} onClick={() => setQty(p, q + 1)}>+</button></div>}
+                  </div>
+                </article>);
+            })}
+          </div>
+          {shown.length > 0 && <div className="sechead" style={{ ["--c" as any]: "#4fe3ff" }}><span className="num">✦</span><div><h2>פריטים בודדים</h2><p className="mut" style={{ margin: 0 }}>בוחרים בדיוק מה צריך, בכמות שצריך</p></div></div>}
+        </>}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 20, marginTop: 12 }}>
           {shown.map((p) => {
             const q = cart[p.id] || 0, av = p.available, none = av === 0;
@@ -143,6 +169,7 @@ export default function Store() {
                   <Thumb p={p} />
                   <span className="tag" style={{ top: 12, right: 12, background: "rgba(7,8,15,.7)", color: "var(--acc)" }}>{p.code}</span>
                   {p.kind === "sale" && <span className="tag" style={{ top: 12, left: 12, background: "#ff5fd7", color: "#fff" }}>נשאר אצלכן</span>}
+                  <span className="pricebub"><span><b>₪{p.price}</b><br /><span>{p.kind === "sale" ? "לקנייה" : p.unit === "יחידה" ? (p.price < 5 ? "ליחידה" : "להשכרה") : "ל" + p.unit.replace(/^סט של.*/, "סט").replace(/^חבילה של.*/, "חבילה")}</span></span></span>
                   {av !== null && <span className="tag" style={{ bottom: 12, left: 12, background: none ? "rgba(255,107,122,.9)" : "rgba(198,255,61,.92)", color: "#07080f" }}>{none ? "תפוס בתאריכים" : `פנוי: ${av}`}</span>}
                 </div>
                 <div style={{ padding: "12px 16px 16px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
@@ -171,7 +198,7 @@ export default function Store() {
         {s && <footer style={{ marginTop: 60, padding: "26px 0 10px", borderTop: "1px solid rgba(255,255,255,.08)", textAlign: "center", fontSize: 14 }} className="mut">
           <div className="logo" style={{ fontSize: 24 }}>{s.business_name}</div>
           <p style={{ margin: "8px 0" }}>מינימום הזמנה {money(s.min_order)} · פיקדון {money(s.deposit)} שמוחזר אחרי בדיקת הציוד · סוללות כלולות</p>
-          {s.pickup_hours && <p style={{ margin: "0 0 8px" }}>שעות איסוף והחזרה: {s.pickup_hours}</p>}
+          <p style={{ margin: "0 0 8px" }}>📍 {s.area}{s.pickup_hours && ` · איסוף והחזרה ${s.pickup_hours}`}</p>
           <p style={{ margin: 0 }}><span dir="ltr">{s.phone}</span> · <a href={`mailto:${s.email}`}>{s.email}</a></p>
           <div style={{ marginTop: 14 }}><a href="/admin" className="mut" style={{ fontSize: 12 }}>כניסת מנהלת</a></div>
         </footer>}

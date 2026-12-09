@@ -89,3 +89,36 @@ body { background:
 @media (max-width: 700px) { .collage { display: none } .leds { height: 54px } }
 @media (prefers-reduced-motion: reduce) { .bulb, .flicker, .neon-border::after { animation: none } }
 @media (max-width: 560px) { .topbar .phone-num { display: none } .logo { font-size: 24px } }
+
+/* ---------- Catalog style: navy, pink glow ---------- */
+:root { --pinkn: #ff4fb8; --navy: #0b1040; }
+body { background:
+  radial-gradient(900px 520px at 85% -5%, rgba(160,60,220,.35), transparent 60%),
+  radial-gradient(800px 600px at 0% 40%, rgba(255,79,184,.12), transparent 60%),
+  linear-gradient(180deg, #0c1146 0%, #0a0d35 45%, #0d0b30 100%); background-attachment: fixed; }
+.topbar { background: rgba(10,13,53,.82); }
+.btn.pri { background: var(--pinkn); border-color: var(--pinkn); color: #fff; box-shadow: 0 0 18px rgba(255,79,184,.5); }
+.btn.pri:hover:not(:disabled) { box-shadow: 0 0 6px #ff4fb8, 0 0 22px rgba(255,79,184,.8), 0 0 46px rgba(255,79,184,.45); filter: none; }
+.pcard { background: linear-gradient(180deg, #121a5c, #0d1245); border-color: rgba(255,79,184,.55); box-shadow: 0 0 18px rgba(255,79,184,.18); }
+.pcard:hover { border-color: #ff4fb8; box-shadow: 0 0 6px #ff4fb8, 0 0 30px rgba(255,79,184,.45); }
+.pcard .ph::after { background: linear-gradient(transparent, rgba(13,18,69,.95)); }
+.pricebub { position: absolute; z-index: 1; bottom: 12px; right: 12px; width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; text-align: center;
+  background: rgba(11,16,64,.88); border: 2px solid #ff4fb8; box-shadow: 0 0 16px rgba(255,79,184,.7); line-height: 1.05; }
+.pricebub b { font-family: "Secular One"; font-size: 22px; color: #fff; font-weight: 400; }
+.pricebub span { font-size: 10px; color: #ffb3df; }
+.bcard { --c: #c6ff3d; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); border-radius: 24px; overflow: hidden; background: linear-gradient(160deg, #121a5c, #0d1245);
+  border: 2px solid var(--c); box-shadow: 0 0 8px var(--c), 0 0 32px color-mix(in srgb, var(--c) 35%, transparent); }
+.bcard img { width: 100%; height: 100%; min-height: 220px; object-fit: cover; display: block; }
+.bcard .bprice { font-family: "Secular One"; font-size: 44px; line-height: 1; color: #fff; text-shadow: 0 0 10px var(--c), 0 0 26px var(--c); }
+.bcard .inc { color: var(--c); font-weight: 700; }
+.bcard .btn.pri { background: var(--c); border-color: var(--c); color: #0b1040; box-shadow: 0 0 16px var(--c); }
+.ctag { display: inline-flex; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--c, #ff4fb8); color: var(--c, #ffb3df); font-size: 13px; }
+.sechead { display: flex; align-items: center; gap: 14px; margin: 46px 0 16px; }
+.sechead .num { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-family: "Secular One"; font-size: 20px; color: #fff;
+  border: 2px solid var(--c, #ff4fb8); box-shadow: 0 0 14px var(--c, #ff4fb8), inset 0 0 10px color-mix(in srgb, var(--c, #ff4fb8) 40%, transparent); flex: none; }
+.sechead h2 { margin: 0; font-size: clamp(28px, 4vw, 38px); color: #fff; text-shadow: 0 0 6px #fff, 0 0 18px var(--c, #ff4fb8); }
+.chipnav button[aria-pressed="true"] { background: #ff4fb8; border-color: #ff4fb8; color: #fff; box-shadow: 0 0 6px #ff4fb8, 0 0 20px rgba(255,79,184,.7); }
+.cartbar > div { background: rgba(14,19,72,.94); border-color: rgba(255,79,184,.55); box-shadow: 0 0 40px rgba(255,79,184,.25); }
+.glass { background: linear-gradient(160deg, rgba(22,30,96,.75), rgba(12,16,60,.78)); }
+.logo { text-shadow: 0 0 6px #ff4fb8, 0 0 18px rgba(255,79,184,.7); }
+@media (max-width: 760px) { .bcard { grid-template-columns: 1fr } .bcard img, .bcard > div:first-child { aspect-ratio: 16/9 !important; min-height: 0; height: auto } }

@@ -1,4 +1,4 @@
-import { sql, ready, reservedMap, imageSrc } from "@/lib/db";
+import { sql, ready, reservedMap, imageSrc, bundleParts, freeOf } from "@/lib/db";
 import { isAdmin, deny } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -12,11 +12,14 @@ export async function GET(req: Request) {
   const rows = await sql`select id, code, name, description, category, unit, price::float, stock, kind, active, sort, image_url,
     image is not null as has_image, extract(epoch from updated_at)::bigint::text as updated from products order by sort, id`;
   const res = await reservedMap(from, to);
-  return Response.json({ products: rows.map((p: any) => ({ ...p, image: imageSrc(p), reserved: res.get(p.id) || 0 })) });
+  const parts = await bundleParts();
+  const stockById = new Map<number, number>(rows.map((r: any) => [r.id, r.stock]));
+  return Response.json({ products: rows.map((p: any) => ({ ...p, image: imageSrc(p), reserved: res.get(p.id) || 0,
+    free: freeOf(p, stockById, res, parts), parts: (parts.get(p.id) || []).map((x) => `${x.code}×${x.qty}`).join(", ") })) });
 }
 
 function clean(b: any) {
-  const kind = b.kind === "sale" ? "sale" : "rent";
+  const kind = ["sale", "bundle"].includes(b.kind) ? b.kind : "rent";
   const d: any = {
     code: String(b.code || "").trim().toUpperCase().slice(0, 12), name: String(b.name || "").trim().slice(0, 120),
     description: String(b.description || "").trim().slice(0, 1000), category: String(b.category || "").trim().slice(0, 60),
@@ -47,6 +50,9 @@ export async function POST(req: Request) {
     const [p] = await sql`insert into products (code, name, description, category, unit, price, stock, kind, active, sort, image, image_type)
       values (${d.code}, ${d.name}, ${d.description}, ${d.category}, ${d.unit}, ${d.price}, ${d.stock}, ${d.kind}, ${d.active}, ${d.sort || s},
         ${img ? img.buf : null}, ${img ? img.type : null}) returning id`;
+    if (d.kind === "bundle") {
+      try { await saveParts(p.id, b.parts); } catch (e: any) { await sql`delete from products where id = ${p.id}`; return Response.json({ error: e.message }, { status: 400 }); }
+    }
     return Response.json({ id: p.id });
   } catch (e: any) {
     if (e.code === "23505") return Response.json({ error: "המק\"ט הזה כבר קיים" }, { status: 409 });
@@ -67,9 +73,33 @@ export async function PATCH(req: Request) {
       price = ${d.price}, stock = ${d.stock}, kind = ${d.kind}, active = ${d.active}, sort = ${d.sort}, updated_at = now() where id = ${id}`;
     if (img) await sql`update products set image = ${img.buf}, image_type = ${img.type}, updated_at = now() where id = ${id}`;
     if (img === null) await sql`update products set image = null, image_type = null, image_url = null, updated_at = now() where id = ${id}`;
+    if (d.kind === "bundle") await saveParts(id, b.parts);
   } catch (e: any) {
     if (e.code === "23505") return Response.json({ error: "המק\"ט הזה כבר קיים" }, { status: 409 });
+    if (e.message && !e.code) return Response.json({ error: e.message }, { status: 400 });
     throw e;
   }
   return Response.json({ ok: true });
+}
+
+// Saves what a bundle contains, from text like "C1×35, B2×1" (x, * and × all work).
+async function saveParts(bundleId: number, text: unknown) {
+  const items = String(text || "").split(/[,\n]/).map((t) => t.trim()).filter(Boolean).map((t) => {
+    const m = t.match(/^([A-Za-z0-9-]+)\s*[x×*]\s*(\d+)$/i) || t.match(/^([A-Za-z0-9-]+)$/);
+    if (!m) throw new Error(`לא הבנתי את "${t}". כותבים למשל C1×35`);
+    return { code: m[1].toUpperCase(), qty: Number(m[2] || 1) };
+  });
+  if (!items.length) throw new Error("לחבילה צריך לפחות פריט אחד");
+  const codes = items.map((i) => i.code);
+  const prods = await sql`select id, code, kind from products where code in ${sql(codes)}`;
+  for (const i of items) {
+    const p = prods.find((x) => x.code === i.code);
+    if (!p) throw new Error(`אין מוצר עם מק"ט ${i.code}`);
+    if (p.kind === "bundle") throw new Error(`${i.code} הוא חבילה. חבילה יכולה להכיל רק פריטים בודדים`);
+  }
+  await sql.begin(async (tx) => {
+    await tx`delete from bundle_items where bundle_id = ${bundleId}`;
+    for (const i of items) await tx`insert into bundle_items (bundle_id, product_id, qty) values (${bundleId}, ${prods.find((x) => x.code === i.code)!.id}, ${i.qty})
+      on conflict (bundle_id, product_id) do update set qty = bundle_items.qty + excluded.qty`;
+  });
 }
