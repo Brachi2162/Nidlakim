@@ -432,3 +432,4 @@ html { overflow-x: clip; }
 .page-loading { min-height: 50vh; display: grid; place-items: center; }
 .page-loading span { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(94,231,245,.2); border-top-color: #8ff1fa; box-shadow: 0 0 14px rgba(94,231,245,.4); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.site-foot .bottom .credit a { display: inline; padding: 0; color: #8ff1fa; } .site-foot .bottom .credit a:hover { color: #fff; text-shadow: var(--txt-c); }

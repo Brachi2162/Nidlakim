@@ -20,7 +20,7 @@ export default function SiteFooter({ s }: { s: Record<string, string> }) {
         <div><h4>קטגוריות</h4><Link href="/shop/lighting">תאורת אווירה</Link><Link href="/shop/stage">במה והופעות</Link><Link href="/shop/glow">זוהר לתלמידות</Link><Link href="/shop/extras">תוספות</Link></div>
         <div><h4>יצירת קשר</h4><a href={`tel:${tel}`} dir="ltr" style={{ textAlign: "right" }}>{s.phone}</a><a href={`mailto:${s.email}`}>{s.email}</a>{s.phone2 && <a href={`tel:${s.phone2.replace(/\D/g, "")}`} dir="ltr" style={{ textAlign: "right" }}>{s.phone2}</a>}{s.email2 && <a href={`mailto:${s.email2}`}>{s.email2}</a>}<Link href="/contact">שליחת הודעה</Link><Link href="/contact?kind=idea">הצעת רעיון להשכרה</Link></div>
       </div>
-      <div className="wrap bottom"><span>© {new Date().getFullYear()} {s.business_name} · כל הזכויות שמורות</span><span>{s.area}</span></div>
+      <div className="wrap bottom"><span>© {new Date().getFullYear()} {s.business_name} · כל הזכויות שמורות</span><span className="credit"><a href="tel:0548542902" dir="ltr">054-854-2902</a> · <a href="mailto:brw2902@gmail.com">brw2902@gmail.com</a></span></div>
     </footer>
   );
 }
