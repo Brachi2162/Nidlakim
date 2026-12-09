@@ -1,5 +1,6 @@
 "use client";
 import Icon from "@/components/Icon";
+import { BrandMark } from "./SiteHeader";
 import { useEffect, useMemo, useState } from "react";
 import Signature from "./Signature";
 import { hrefForCat } from "@/lib/cats";
@@ -108,7 +109,7 @@ export default function Store({ category }: { category?: string }) {
           <div><h2 style={{ margin: 0, fontSize: 24 }}>בוחרים פריטים או חבילה</h2>
             <p className="mut" style={{ margin: 0, fontSize: 15 }}>{datesOk ? `זמינות לתאריכים ${heDate(pickup)} עד ${heDate(ret)}` : "בחרי קודם תאריך, ואז תראי כמה פנוי מכל פריט"}{loading && " · מעדכן…"}</p></div>
         </div>
-        <nav aria-label="קטגוריות" className="chipnav" style={{ position: "sticky", top: 70, zIndex: 5, padding: "12px 0", background: "rgba(10,14,54,.9)", backdropFilter: "blur(10px)" }}>
+        <nav aria-label="קטגוריות" className="chipnav" style={{ position: "sticky", top: 76, zIndex: 5, padding: "12px 0", background: "rgba(7,6,15,.92)", backdropFilter: "blur(10px)" }}>
           {cats.map((c) => <a key={c} href={hrefForCat(c)} aria-current={cat === c ? "page" : undefined}>{c}</a>)}
         </nav>
         {err && <p className="err">{err}</p>}
@@ -237,7 +238,7 @@ export function Login({ googleId, onClose, onIn }: { googleId: string | null; on
       <div className="glass auth">
         <button className="auth-x" onClick={onClose} aria-label="סגירה"><Icon name="x" /></button>
         <div className="auth-head">
-          <span className="mark" aria-hidden><Icon name="bow" size={26} stroke={2} /></span>
+          <BrandMark size={52} />
           <h2 id="lg">{title}</h2>
           <p className="mut">{mode === "in" ? "ברוכה השבה! הפרטים שלך יתמלאו לבד בהזמנה." : mode === "up" ? "פותחים חשבון בדקה, ורואים את כל ההזמנות במקום אחד." : "נשלח קוד למייל, ותבחרי סיסמה חדשה."}</p>
         </div>

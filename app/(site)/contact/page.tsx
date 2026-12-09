@@ -18,9 +18,15 @@ export default async function Page() {
         <Contact />
         <aside className="card" style={{ padding: 24, display: "grid", gap: 14 }}>
           <h3 style={{ margin: 0, fontSize: 22 }}>מעדיפות לדבר?</h3>
-          <a className="btn" href={`tel:${(s.phone || "").replace(/\D/g, "")}`}><Icon name="phone" size={20} /> <span dir="ltr">{s.phone}</span></a>
-          <a className="btn" href={`https://wa.me/972${(s.phone || "").replace(/\D/g, "").replace(/^0/, "")}`} target="_blank" rel="noopener"><Icon name="whatsapp" size={20} /> וואטסאפ</a>
-          <a className="btn" href={`mailto:${s.email}`}><Icon name="mail" size={20} /> {s.email}</a>
+          {[[s.phone, s.email], [s.phone2, s.email2]].filter(([ph, em]) => ph || em).map(([ph, em], i) => (
+            <div key={i} className="contact-person">
+              {ph && <div className="row" style={{ gap: 8 }}>
+                <a className="btn" style={{ flex: 1 }} href={`tel:${ph.replace(/\D/g, "")}`}><Icon name="phone" size={20} /> <span dir="ltr">{ph}</span></a>
+                <a className="btn" href={`https://wa.me/972${ph.replace(/\D/g, "").replace(/^0/, "")}`} target="_blank" rel="noopener" aria-label={`וואטסאפ ל־${ph}`}><Icon name="whatsapp" size={20} /> וואטסאפ</a>
+              </div>}
+              {em && <a className="btn" href={`mailto:${em}`}><Icon name="mail" size={20} /> {em}</a>}
+            </div>
+          ))}
           <p className="mut row" style={{ margin: 0, gap: 6 }}><Icon name="pin" size={18} /> {s.area}</p>
         </aside>
       </div>

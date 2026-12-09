@@ -6,7 +6,11 @@ import Icon from "./Icon";
 const NAV = [["/", "ראשי"], ["/shop", "קטלוג והזמנה"], ["/packages", "חבילות"], ["/how", "איך זה עובד"], ["/catalog", "הקטלוג להורדה"], ["/contact", "צור קשר"]] as const;
 
 export function BrandMark({ size = 42 }: { size?: number }) {
-  return <span className="mark" style={{ width: size, height: size }} aria-hidden><Icon name="bow" size={size * 0.62} stroke={2} /></span>;
+  return <span className="mark" style={{ width: size, height: size }} aria-hidden><svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24"><path d="M12 1.5c.5 5.6 4.9 10 10.5 10.5-5.6.5-10 4.9-10.5 10.5C11.5 16.9 7.1 12.5 1.5 12 7.1 11.5 11.5 7.1 12 1.5Z" fill="currentColor" /></svg></span>;
+}
+
+export function Logo({ h = 54 }: { h?: number }) {
+  return <img className="logo-img" src="/logo-sm.png" alt="נדלקים" width={Math.round(h * 2.1)} height={h} />;
 }
 
 export default function SiteHeader({ phone, area }: { phone: string; area: string }) {
@@ -38,8 +42,7 @@ export default function SiteHeader({ phone, area }: { phone: string; area: strin
         <div className="wrap">
           <div className="in">
             <a href="/" className="brand" aria-label="נדלקים! דף הבית">
-              <BrandMark />
-              <span><b>נדלקים!</b><small>השכרת אביזרי אור וזוהר</small></span>
+              <Logo />
             </a>
             <nav className="mainnav" aria-label="ניווט ראשי">
               {NAV.map(([h, l]) => <a key={h} href={h} aria-current={cur(h)}>{l}</a>)}

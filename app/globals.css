@@ -322,3 +322,95 @@ h3 { font-weight: 700; }
 .linkbtn { background: none; border: 0; padding: 0; color: #ff8fd2; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,143,210,.4); }
 .linkbtn:hover { color: #fff; }
 .otp { text-align: center !important; font-size: 28px !important; letter-spacing: 12px; font-weight: 700; min-height: 58px !important; font-family: ui-monospace, monospace !important; }
+
+/* ================= NEON SIGN (logo style): near-black, cyan neon frames, pink neon lettering ================= */
+:root {
+  --page: #07060f; --bg: #0b0a16; --panel: #0d0c1b; --panel2: #15132a; --line: rgba(94,231,245,.16); --line2: rgba(94,231,245,.3);
+  --ink: #fff4fd; --mut: #9d9bb8; --soft: #d9d6ee; --acc: #ff6fd8; --acc2: #ff9be4; --pink: #ff6fd8; --cyan: #5ee7f5; --navy: #07060f;
+  --neon-c: 0 0 0 1.5px #8ff1fa, 0 0 10px rgba(94,231,245,.7), 0 0 34px rgba(94,231,245,.28), inset 0 0 22px rgba(94,231,245,.08);
+  --neon-p: 0 0 0 1.5px #ff9be4, 0 0 10px rgba(255,111,216,.7), 0 0 34px rgba(255,111,216,.3);
+  --txt-p: 0 0 4px rgba(255,214,245,.9), 0 0 14px rgba(255,111,216,.85), 0 0 34px rgba(255,111,216,.55);
+  --txt-c: 0 0 4px rgba(220,252,255,.8), 0 0 14px rgba(94,231,245,.7);
+  --glow: var(--neon-c);
+}
+body { background: radial-gradient(900px 520px at 50% -8%, rgba(255,111,216,.10), transparent 70%), radial-gradient(1000px 600px at 50% 112%, rgba(94,231,245,.07), transparent 70%), #07060f; background-attachment: fixed; }
+h1, h2, h3, .disp, .sec-title h2 { font-family: "Varela Round", Rubik, sans-serif; font-weight: 400; letter-spacing: 0; }
+h1, h2 { color: #ffe3f8; text-shadow: var(--txt-p); }
+h3 { color: #fff; }
+.hero h1, .pagehead h1 { font-family: "Varela Round", sans-serif; font-weight: 400; letter-spacing: 0; color: #ffe3f8; text-shadow: var(--txt-p); }
+a { color: #ff9be4; }
+
+/* frames */
+.card, .glass, .trust .in, .dl-card, .auth, .cta-band { background: rgba(10,9,22,.92) !important; border: 0 !important; border-radius: 22px; box-shadow: var(--neon-c) !important; }
+.cta-band { background: radial-gradient(500px 220px at 50% 0%, rgba(255,111,216,.18), transparent 70%), rgba(10,9,22,.95) !important; }
+.trust .it + .it { border-color: rgba(94,231,245,.18); }
+.trust .ic, .bigicon { color: #8ff1fa; background: rgba(94,231,245,.08); box-shadow: inset 0 0 0 1px rgba(94,231,245,.5), 0 0 12px rgba(94,231,245,.3); }
+.trust .it:nth-child(odd) .ic { color: #ff9be4; background: rgba(255,111,216,.08); box-shadow: inset 0 0 0 1px rgba(255,111,216,.5), 0 0 12px rgba(255,111,216,.3); }
+
+/* inputs */
+input, select, textarea { background: #08070f; border-color: rgba(94,231,245,.28); border-radius: 14px; }
+input:hover, select:hover, textarea:hover { border-color: rgba(94,231,245,.55); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: #8ff1fa; box-shadow: 0 0 0 3px rgba(94,231,245,.18), 0 0 16px rgba(94,231,245,.35); }
+select option { background: #0d0c1b; }
+
+/* buttons: neon tubes */
+.btn { border-radius: 14px; background: transparent; border: 1.5px solid rgba(94,231,245,.45); color: #e6fcff; }
+.btn:hover { background: rgba(94,231,245,.08); border-color: #8ff1fa; box-shadow: 0 0 14px rgba(94,231,245,.4); }
+.btn.pri, .btn.pink { background: rgba(255,111,216,.14); border: 2px solid #ff9be4; color: #fff; text-shadow: 0 0 8px rgba(255,111,216,.9); box-shadow: 0 0 10px rgba(255,111,216,.6), 0 0 30px rgba(255,111,216,.25), inset 0 0 14px rgba(255,111,216,.2); }
+.btn.pri:hover:not(:disabled) { background: rgba(255,111,216,.26); box-shadow: 0 0 14px rgba(255,111,216,.85), 0 0 40px rgba(255,111,216,.4), inset 0 0 18px rgba(255,111,216,.3); }
+.btn.cyan { background: rgba(94,231,245,.1); border: 2px solid #8ff1fa; color: #fff; text-shadow: var(--txt-c); box-shadow: 0 0 12px rgba(94,231,245,.5); }
+.btn.dark { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.25); }
+.seg { background: #08070f; border-color: rgba(94,231,245,.25); }
+.seg button[aria-selected="true"] { background: rgba(255,111,216,.18); color: #fff; box-shadow: 0 0 0 1.5px #ff9be4, 0 0 14px rgba(255,111,216,.5); text-shadow: 0 0 8px rgba(255,111,216,.9); }
+
+/* header & footer */
+.topstrip { background: #050409; border-bottom: 1px solid rgba(94,231,245,.12); color: #a9a7c4; }
+.topstrip svg { color: #8ff1fa; }
+.site-head { background: rgba(7,6,15,.86); border-bottom: 1px solid rgba(94,231,245,.35); box-shadow: 0 1px 0 rgba(94,231,245,.25), 0 6px 24px rgba(94,231,245,.08); }
+.site-head .in { min-height: 76px; }
+.brand { padding: 2px 0; }
+.logo-img { display: block; height: auto; max-height: 56px; width: auto; filter: drop-shadow(0 0 10px rgba(255,111,216,.25)); }
+.site-foot .logo-img { max-height: 76px; }
+.mainnav a[aria-current="page"] { color: #ffe3f8; background: transparent; box-shadow: none; text-shadow: var(--txt-p); position: relative; }
+.mainnav a[aria-current="page"]::after { content: ""; position: absolute; inset: auto 14px 2px; height: 2px; border-radius: 2px; background: #ff9be4; box-shadow: 0 0 8px #ff6fd8; }
+.mainnav a:hover { background: rgba(94,231,245,.07); }
+.iconbtn { background: transparent; border: 1.5px solid rgba(94,231,245,.4); border-radius: 14px; }
+.iconbtn:hover { background: rgba(94,231,245,.08); box-shadow: 0 0 12px rgba(94,231,245,.35); }
+.iconbtn .badge { background: #ff6fd8; border-color: #07060f; }
+.site-foot { background: #050409; border-top: 1px solid rgba(94,231,245,.35); box-shadow: 0 -1px 0 rgba(94,231,245,.2), 0 -10px 40px rgba(94,231,245,.06); }
+.site-foot h4 { font-family: "Varela Round", sans-serif; font-weight: 400; color: #8ff1fa; text-shadow: var(--txt-c); }
+.social { border-color: rgba(94,231,245,.4); }
+.social:hover { border-color: #ff9be4; box-shadow: 0 0 12px rgba(255,111,216,.5); }
+.mark, .brand .mark, .auth-head .mark { background: #08070f !important; color: #fff4fd; box-shadow: var(--neon-c) !important; filter: drop-shadow(0 0 6px rgba(94,231,245,.8)); }
+
+/* hero & page heads */
+.hero::before { background: radial-gradient(560px 340px at 80% 20%, rgba(255,111,216,.16), transparent 70%), radial-gradient(520px 360px at 15% 80%, rgba(94,231,245,.10), transparent 70%); }
+.eyebrow { border-color: rgba(94,231,245,.4) !important; background: rgba(94,231,245,.05) !important; }
+.hero-photos img { border: 2px solid #8ff1fa; box-shadow: 0 0 14px rgba(94,231,245,.5); }
+.hero-photos img:nth-child(2) { border-color: #ff9be4; box-shadow: 0 0 14px rgba(255,111,216,.5); }
+.hero-photos img:nth-child(3) { border-color: #8ff1fa; box-shadow: 0 0 14px rgba(94,231,245,.5); }
+.pagehead { background: radial-gradient(520px 220px at 85% 10%, rgba(255,111,216,.12), transparent 70%); border-bottom: 1px solid rgba(94,231,245,.18); }
+.crumbs a { color: #8ff1fa; }
+
+/* products */
+.pcard { background: #0b0a16; border: 0; box-shadow: var(--neon-c); }
+.pcard:hover { box-shadow: var(--neon-p); }
+.pcard .ph::after { background: linear-gradient(transparent, rgba(11,10,22,.96)); }
+.pricebub { background: #08070f; border: 2px solid #ff9be4; box-shadow: 0 0 12px rgba(255,111,216,.7), inset 0 0 10px rgba(255,111,216,.25); }
+.pricebub b { text-shadow: 0 0 8px rgba(255,111,216,.9); }
+.bcard { background: #0b0a16; }
+.cat-tile::after { background: linear-gradient(transparent 30%, rgba(7,6,15,.94)); }
+.cat-tile b { font-family: "Varela Round", sans-serif; font-weight: 400; }
+.chipnav a[aria-current="page"], .chipnav button[aria-pressed="true"] { background: rgba(255,111,216,.14); border-color: #ff9be4; box-shadow: 0 0 10px rgba(255,111,216,.55); }
+.chipnav a, .chipnav button { border-color: rgba(94,231,245,.3); }
+.cartbar > div { background: rgba(9,8,19,.96); border: 0; box-shadow: var(--neon-p), 0 14px 40px rgba(0,0,0,.6); }
+.how .n, .secnum { background: #08070f; color: #fff; border: 2px solid #8ff1fa; box-shadow: 0 0 12px rgba(94,231,245,.6); text-shadow: var(--txt-c); }
+.faq details { border-color: rgba(94,231,245,.22); background: rgba(10,9,22,.8); }
+.faq details[open] { border-color: #8ff1fa; box-shadow: 0 0 14px rgba(94,231,245,.3); }
+.dl-cover { background: radial-gradient(circle at 50% 40%, rgba(255,111,216,.22), transparent 60%), #08070f; }
+.dl-cover .big { font-family: "Varela Round", sans-serif; font-weight: 400; color: #ffe3f8; text-shadow: var(--txt-p); }
+.contact-person { display: grid; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid rgba(94,231,245,.15); }
+.adminlink { background: transparent !important; color: #e8ffb0 !important; box-shadow: 0 0 0 1.5px #c6ff3d, 0 0 10px rgba(198,255,61,.45) !important; }
+.modal-back { background: rgba(3,2,8,.78); }
+.logo-img { filter: none; }
+html { overflow-x: clip; }
