@@ -1,3 +1,4 @@
+import Icon from "@/components/Icon";
 import Contact from "@/components/Contact";
 import { getSettings } from "@/lib/db";
 
@@ -17,10 +18,10 @@ export default async function Page() {
         <Contact />
         <aside className="card" style={{ padding: 24, display: "grid", gap: 14 }}>
           <h3 style={{ margin: 0, fontSize: 22 }}>מעדיפות לדבר?</h3>
-          <a className="btn" href={`tel:${(s.phone || "").replace(/\D/g, "")}`}>📞 <span dir="ltr">{s.phone}</span></a>
-          <a className="btn" href={`https://wa.me/972${(s.phone || "").replace(/\D/g, "").replace(/^0/, "")}`} target="_blank" rel="noopener">💬 וואטסאפ</a>
-          <a className="btn" href={`mailto:${s.email}`}>✉️ {s.email}</a>
-          <p className="mut" style={{ margin: 0 }}>📍 {s.area}</p>
+          <a className="btn" href={`tel:${(s.phone || "").replace(/\D/g, "")}`}><Icon name="phone" size={20} /> <span dir="ltr">{s.phone}</span></a>
+          <a className="btn" href={`https://wa.me/972${(s.phone || "").replace(/\D/g, "").replace(/^0/, "")}`} target="_blank" rel="noopener"><Icon name="whatsapp" size={20} /> וואטסאפ</a>
+          <a className="btn" href={`mailto:${s.email}`}><Icon name="mail" size={20} /> {s.email}</a>
+          <p className="mut row" style={{ margin: 0, gap: 6 }}><Icon name="pin" size={18} /> {s.area}</p>
         </aside>
       </div>
     </>

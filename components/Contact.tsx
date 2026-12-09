@@ -1,4 +1,5 @@
 "use client";
+import Icon from "@/components/Icon";
 import { useEffect, useState } from "react";
 
 const IDEAS = ["שלט 'מזל טוב' מואר", "אותיות ומספרים מאירים", "מכונת עשן נמוך", "רחבת ריקודים מוארת", "שער בלונים מואר", "חישוקי לד לריקוד"];
@@ -13,7 +14,7 @@ export default function Contact() {
   }, []);
   if (done) return (
     <div className="card" style={{ padding: 30, textAlign: "center" }}>
-      <div style={{ fontSize: 48 }}>{kind === "idea" ? "💡" : "✉️"}</div>
+      <div className="bigicon"><Icon name={kind === "idea" ? "bulb" : "check"} size={30} /></div>
       <h2 style={{ margin: "6px 0" }}>{kind === "idea" ? "תודה על הרעיון!" : "ההודעה נשלחה"}</h2>
       <p className="mut">{kind === "idea" ? "נבדוק אותו, ואולי הוא יופיע בקטלוג הבא." : "נחזור אלייך בהקדם."}</p>
       <button className="btn" onClick={() => { setDone(false); setF({ ...f, text: "" }); }}>שליחת הודעה נוספת</button>
@@ -25,8 +26,8 @@ export default function Contact() {
       try { const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, kind }) });
         const d = await r.json(); if (!r.ok) throw new Error(d.error || "שגיאה"); setDone(true); } catch (x: any) { setErr(x.message); } setBusy(false); }}>
       <div className="chipnav" role="tablist" aria-label="סוג פנייה">
-        <button type="button" role="tab" aria-selected={kind === "message"} aria-pressed={kind === "message"} onClick={() => setKind("message")}>✉️ הודעה</button>
-        <button type="button" role="tab" aria-selected={kind === "idea"} aria-pressed={kind === "idea"} onClick={() => setKind("idea")}>💡 רעיון למשהו להשכיר</button>
+        <button type="button" role="tab" aria-selected={kind === "message"} aria-pressed={kind === "message"} onClick={() => setKind("message")}><Icon name="chat" size={18} /> הודעה</button>
+        <button type="button" role="tab" aria-selected={kind === "idea"} aria-pressed={kind === "idea"} onClick={() => setKind("idea")}><Icon name="bulb" size={18} /> רעיון למשהו להשכיר</button>
       </div>
       <div className="grid2">
         <label className="f">שם{kind === "idea" && " (לא חובה)"}<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" /></label>

@@ -1,3 +1,4 @@
+import Icon from "@/components/Icon";
 import { sql, ready, getSettings, imageSrc } from "@/lib/db";
 import { Leds } from "@/components/Leds";
 import { CATS } from "@/lib/cats";
@@ -25,13 +26,13 @@ export default async function Home() {
         <Leds />
         <div className="wrap in">
           <div>
-            <span className="eyebrow">🎀 קטלוג ומחירון השכרה · תשפ״ז</span>
+            <span className="eyebrow"><Icon name="bow" size={16} /> קטלוג ומחירון השכרה · תשפ״ז</span>
             <h1>השמחה שלך,<br />באור אחר</h1>
             <p className="lead">השכרת אביזרים מאירים לבתי ספר, לכיתות ולכל שמחה: וילונות לד, פנסי במה, אור שחור ואביזרי זוהר לכל המשתתפות. בוחרים תאריך, רואים מה פנוי ומזמינים אונליין.</p>
             <div className="row" style={{ marginTop: 28 }}>
               <a className="btn pri" href="/shop" style={{ minHeight: 54, fontSize: 18, padding: "0 28px" }}>לקטלוג ולהזמנה</a>
               <a className="btn ghost-light" href="/packages" style={{ minHeight: 54 }}>חבילות משתלמות</a>
-              <a className="btn cyan" href="/catalog" style={{ minHeight: 54 }}>⬇ הקטלוג להורדה</a>
+              <a className="btn cyan" href="/catalog" style={{ minHeight: 54 }}><Icon name="download" size={18} /> הקטלוג להורדה</a>
             </div>
           </div>
           <div className="hero-photos" aria-hidden>{heroImgs.map((src) => <img key={src} src={src} alt="" />)}</div>
@@ -39,10 +40,10 @@ export default async function Home() {
       </section>
 
       <div className="trust"><div className="wrap"><div className="in">
-        <div className="it"><span className="ic">📅</span><div><b>זמינות לפי תאריך</b><span>רואים מה פנוי לפני שמזמינים</span></div></div>
-        <div className="it"><span className="ic">🔋</span><div><b>סוללות כלולות</b><span>הכול מגיע מוכן להדלקה</span></div></div>
-        <div className="it"><span className="ic">📍</span><div><b>ביתר עילית</b><span>אפשרות הגעה לירושלים ולבית שמש</span></div></div>
-        <div className="it"><span className="ic">✍️</span><div><b>הזמנה אונליין</b><span>טופס אחריות חתום ואישור במייל</span></div></div>
+        <div className="it"><span className="ic"><Icon name="calendar" size={22} /></span><div><b>זמינות לפי תאריך</b><span>רואים מה פנוי לפני שמזמינים</span></div></div>
+        <div className="it"><span className="ic" style={{ ["--c" as any]: "#c6ff3d" }}><Icon name="battery" size={22} /></span><div><b>סוללות כלולות</b><span>הכול מגיע מוכן להדלקה</span></div></div>
+        <div className="it"><span className="ic" style={{ ["--c" as any]: "#4fe3ff" }}><Icon name="pin" size={22} /></span><div><b>ביתר עילית</b><span>אפשרות הגעה לירושלים ולבית שמש</span></div></div>
+        <div className="it"><span className="ic" style={{ ["--c" as any]: "#ffc83d" }}><Icon name="sign" size={22} /></span><div><b>הזמנה אונליין</b><span>טופס אחריות חתום ואישור במייל</span></div></div>
       </div></div></div>
 
       <section className="section"><div className="wrap">
@@ -87,7 +88,7 @@ export default async function Home() {
       <section className="section"><div className="wrap">
         <div className="cta-band">
           <div><h2>חסר לכן משהו?</h2><p style={{ margin: "6px 0 0", color: "#e4e0ff" }}>יש לכן רעיון לאביזר שהייתן רוצות לשכור? ספרו לנו, ואולי הוא יופיע בקטלוג הבא.</p></div>
-          <div className="row"><a className="btn pri" href="/contact?kind=idea">💡 הצעת רעיון</a><a className="btn ghost-light" href="/contact">✉️ שליחת הודעה</a></div>
+          <div className="row"><a className="btn pri" href="/contact?kind=idea"><Icon name="bulb" size={18} /> הצעת רעיון</a><a className="btn ghost-light" href="/contact"><Icon name="chat" size={18} /> שליחת הודעה</a></div>
         </div>
       </div></section>
     </main>

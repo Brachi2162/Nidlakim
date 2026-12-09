@@ -1,4 +1,5 @@
 "use client";
+import Icon from "@/components/Icon";
 import { useEffect, useMemo, useState } from "react";
 import Signature from "./Signature";
 import { hrefForCat } from "@/lib/cats";
@@ -182,7 +183,7 @@ export default function Store({ category }: { category?: string }) {
       {count > 0 && !checkout && (
         <div className="cartbar noprint">
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <div><b style={{ fontSize: 17 }}>🛒 {count} פריטים · ₪{subtotal.toLocaleString("he-IL", { maximumFractionDigits: 2 })}</b>
+            <div><b style={{ fontSize: 17, display: "inline-flex", gap: 8, alignItems: "center" }}><Icon name="bag" size={20} /> {count} פריטים · ₪{subtotal.toLocaleString("he-IL", { maximumFractionDigits: 2 })}</b>
               {s && subtotal < s.min_order && <div className="mut" style={{ fontSize: 13 }}>חסרים {money(s.min_order - subtotal)} למינימום הזמנה</div>}
               {!datesOk && <div className="mut" style={{ fontSize: 13 }}>בחרי תאריך אירוע כדי להמשיך</div>}</div>
             <button className="btn pri" onClick={() => datesOk ? setCheckout(true) : document.getElementById("dates")?.scrollIntoView()}>{datesOk ? "להשלמת ההזמנה ←" : "לבחירת תאריך"}</button>
@@ -202,9 +203,11 @@ export type Me = { id: number; email: string; name: string; phone: string; insti
 declare global { interface Window { google?: any } }
 
 export function Login({ googleId, onClose, onIn }: { googleId: string | null; onClose: () => void; onIn: () => void }) {
-  const [email, setEmail] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false);
-  const [mode, setMode] = useState<"pw" | "code">("pw"), [user, setUser] = useState(""), [pw, setPw] = useState("");
-  const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  type Mode = "in" | "up" | "reset";
+  const [mode, setMode] = useState<Mode>("in");
+  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [pw2, setPw2] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false);
+  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [info, setInfo] = useState("");
+  const go = (m: Mode) => { setMode(m); setErr(""); setInfo(""); setSent(false); setCode(""); };
   const post = async (url: string, body: any) => {
     setBusy(true); setErr("");
     try { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const d = await r.json();
@@ -218,51 +221,61 @@ export function Login({ googleId, onClose, onIn }: { googleId: string | null; on
     if (!googleId) return;
     const init = () => {
       window.google.accounts.id.initialize({ client_id: googleId, callback: async (r: any) => { if (await post("/api/auth/google", { credential: r.credential })) onIn(); } });
-      window.google.accounts.id.renderButton(document.getElementById("gbtn"), { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", locale: "he", width: 300 });
+      const el = document.getElementById("gbtn");
+      if (el) window.google.accounts.id.renderButton(el, { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", locale: "he", width: 320 });
     };
     if (window.google?.accounts) return init();
     const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.onload = init;
-    sc.onerror = () => setErr("לא הצלחנו לטעון את הכניסה עם Google. אפשר להיכנס עם קוד במייל.");
+    sc.onerror = () => setErr("לא הצלחנו לטעון את הכניסה עם Google. אפשר להיכנס עם מייל וסיסמה.");
     document.head.appendChild(sc);
-  }, [googleId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [googleId, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const sendCode = async () => { if (await post("/api/auth/code", { email })) { setSent(true); setInfo(`שלחנו קוד בן 6 ספרות ל־${email}. כדאי לבדוק גם בספאם.`); } };
+  const title = mode === "in" ? "כניסה" : mode === "up" ? "הרשמה" : "איפוס סיסמה";
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="lg" onClick={(e) => e.target === e.currentTarget && onClose()}
-      style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(18,22,74,.55)", display: "grid", placeItems: "center", padding: 16 }}>
-      <div className="glass neon-border" style={{ width: "min(420px, 100%)", padding: 26, display: "grid", gap: 14 }}>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h2 id="lg" style={{ margin: 0, fontSize: 28 }}>כניסה לאזור האישי</h2>
-          <button className="btn sm" onClick={onClose} aria-label="סגירה">✕</button>
+    <div role="dialog" aria-modal="true" aria-labelledby="lg" onClick={(e) => e.target === e.currentTarget && onClose()} className="modal-back">
+      <div className="glass auth">
+        <button className="auth-x" onClick={onClose} aria-label="סגירה"><Icon name="x" /></button>
+        <div className="auth-head">
+          <span className="mark" aria-hidden><Icon name="bow" size={26} stroke={2} /></span>
+          <h2 id="lg">{title}</h2>
+          <p className="mut">{mode === "in" ? "ברוכה השבה! הפרטים שלך יתמלאו לבד בהזמנה." : mode === "up" ? "פותחים חשבון בדקה, ורואים את כל ההזמנות במקום אחד." : "נשלח קוד למייל, ותבחרי סיסמה חדשה."}</p>
         </div>
-        <p className="mut" style={{ margin: 0, fontSize: 15 }}>בפעם הראשונה נכנסים עם קוד במייל (או עם Google) ובוחרים שם משתמש וסיסמה. מהפעם הבאה נכנסים איתם.</p>
-        <div className="chipnav" role="tablist" aria-label="דרך כניסה">
-          <button role="tab" aria-pressed={mode === "pw"} aria-selected={mode === "pw"} onClick={() => { setMode("pw"); setErr(""); }}>שם משתמש וסיסמה</button>
-          <button role="tab" aria-pressed={mode === "code"} aria-selected={mode === "code"} onClick={() => { setMode("code"); setErr(""); }}>קוד במייל (פעם ראשונה)</button>
-        </div>
-        {googleId && <><div id="gbtn" style={{ display: "flex", justifyContent: "center", minHeight: 44 }} />
-          <div className="row mut" style={{ gap: 10, fontSize: 13 }}><hr style={{ flex: 1, borderColor: "var(--line)" }} />או עם קוד במייל<hr style={{ flex: 1, borderColor: "var(--line)" }} /></div></>}
-        {mode === "pw" ? (
-          <form onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/login", { login: user, password: pw })) onIn(); }} style={{ display: "grid", gap: 10 }}>
-            <label className="f">שם משתמש או מייל<input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" dir="ltr" style={{ textAlign: "right" }} /></label>
-            <label className="f">סיסמה<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></label>
-            <button className="btn pri" disabled={busy || !user || !pw}>{busy ? "בודקת…" : "כניסה"}</button>
-            <button type="button" className="btn sm" onClick={() => { setMode("code"); setErr(""); }}>שכחתי סיסמה / עוד אין לי חשבון</button>
-          </form>
-        ) : !sent ? (
-          <form onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/code", { email })) setSent(true); }} style={{ display: "grid", gap: 10 }}>
-            <label className="f">מייל<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" dir="ltr" style={{ textAlign: "right" }} /></label>
-            <button className="btn pri" disabled={busy || !email}>{busy ? "שולחת…" : "שלחו לי קוד"}</button>
+        {mode !== "reset" && <div className="seg" role="tablist" aria-label="כניסה או הרשמה">
+          <button role="tab" aria-selected={mode === "in"} onClick={() => go("in")}>כניסה</button>
+          <button role="tab" aria-selected={mode === "up"} onClick={() => go("up")}>הרשמה</button>
+        </div>}
+
+        {googleId && mode !== "reset" && <><div id="gbtn" style={{ display: "flex", justifyContent: "center", minHeight: 44 }} /><div className="or"><span>או עם מייל</span></div></>}
+
+        {mode === "in" ? (
+          <form onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/login", { login: email, password: pw })) onIn(); }} className="auth-form">
+            <label className="f">מייל או שם משתמש<div className="field"><Icon name="mail" size={18} /><input value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" dir="ltr" placeholder="name@example.com" /></div></label>
+            <label className="f"><span className="row" style={{ justifyContent: "space-between" }}>סיסמה<button type="button" className="linkbtn" onClick={() => go("reset")}>שכחתי סיסמה</button></span>
+              <div className="field"><Icon name="lock" size={18} /><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></div></label>
+            <button className="btn pri" disabled={busy || !email || !pw}>{busy ? "נכנסת…" : "כניסה"}</button>
+            <p className="mut" style={{ margin: 0, textAlign: "center", fontSize: 14 }}>עוד אין לך חשבון? <button type="button" className="linkbtn" onClick={() => go("up")}>להרשמה</button></p>
           </form>
         ) : (
-          <form onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/verify", { email, code })) onIn(); }} style={{ display: "grid", gap: 10 }}>
-            <p style={{ margin: 0 }}>שלחנו קוד בן 6 ספרות ל־<b dir="ltr">{email}</b>. כדאי לבדוק גם בספאם.</p>
-            <label className="f">קוד אימות<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-              dir="ltr" style={{ textAlign: "center", fontSize: 26, letterSpacing: 10, fontFamily: "monospace" }} autoFocus /></label>
-            <button className="btn pri" disabled={busy || code.length !== 6}>{busy ? "בודקת…" : "כניסה"}</button>
-            <div className="row" style={{ justifyContent: "space-between", fontSize: 14 }}>
-              <button type="button" className="btn sm" onClick={() => { setSent(false); setCode(""); setErr(""); }}>מייל אחר</button>
-              <button type="button" className="btn sm" disabled={busy} onClick={() => post("/api/auth/code", { email })}>שליחה חוזרת</button>
-            </div>
+          <form onSubmit={async (e) => { e.preventDefault();
+              if (!sent) return sendCode();
+              if (pw !== pw2) return setErr("הסיסמאות לא זהות");
+              if (await post("/api/auth/verify", { email, code, password: pw })) onIn(); }} className="auth-form">
+            <label className="f">מייל<div className="field"><Icon name="mail" size={18} /><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" dir="ltr" placeholder="name@example.com" disabled={sent} /></div></label>
+            {sent && <>
+              {info && <p className="ok" style={{ margin: 0, fontSize: 14 }}>{info}</p>}
+              <label className="f">קוד אימות מהמייל<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                dir="ltr" className="otp" autoFocus /></label>
+              <label className="f">{mode === "up" ? "בחרי סיסמה" : "סיסמה חדשה"} <span className="mut" style={{ fontWeight: 400 }}>(8 תווים לפחות, אותיות וספרות)</span>
+                <div className="field"><Icon name="lock" size={18} /><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></div></label>
+              <label className="f">הסיסמה שוב<div className="field"><Icon name="lock" size={18} /><input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" /></div></label>
+            </>}
+            <button className="btn pri" disabled={busy || !email || (sent && (code.length !== 6 || !pw || !pw2))}>
+              {busy ? "רגע…" : !sent ? "שליחת קוד אימות למייל" : mode === "up" ? "יצירת החשבון" : "שמירת הסיסמה וכניסה"}</button>
+            {sent && <div className="row" style={{ justifyContent: "space-between", fontSize: 14 }}>
+              <button type="button" className="linkbtn" onClick={() => { setSent(false); setCode(""); setInfo(""); }}>שינוי מייל</button>
+              <button type="button" className="linkbtn" disabled={busy} onClick={sendCode}>שליחת קוד שוב</button></div>}
+            {mode === "reset" && <p style={{ margin: 0, textAlign: "center", fontSize: 14 }}><button type="button" className="linkbtn" onClick={() => go("in")}>חזרה לכניסה</button></p>}
           </form>
         )}
         {err && <p className="err" style={{ margin: 0 }} role="alert">{err}</p>}

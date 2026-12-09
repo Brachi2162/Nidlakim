@@ -1,4 +1,5 @@
 "use client";
+import Icon from "@/components/Icon";
 import { useCallback, useEffect, useState } from "react";
 import { Login } from "./Store";
 import { payLabel } from "@/lib/pay";
@@ -27,7 +28,7 @@ export default function Account() {
   if (!me) return (
     <div className="wrap" style={{ paddingTop: 30, maxWidth: 640 }}>
       <div className="card" style={{ padding: 28, textAlign: "center" }}>
-        <div style={{ fontSize: 44 }}>👤</div>
+        <div className="bigicon"><Icon name="user" size={30} /></div>
         <h2 style={{ margin: "6px 0 4px" }}>האזור האישי</h2>
         <p className="mut" style={{ margin: "0 0 16px" }}>כאן רואים את ההזמנות הקודמות, והפרטים שלך נשמרים להזמנה הבאה.</p>
         <button className="btn pri" onClick={() => setLogin(true)}>כניסה / הרשמה</button>
@@ -35,11 +36,11 @@ export default function Account() {
       {login && <Login googleId={googleId} onClose={() => setLogin(false)} onIn={() => { setLogin(false); load(); window.dispatchEvent(new Event("cart")); }} />}
     </div>
   );
-  const needSetup = !me.username || !me.has_password;
+  const needSetup = !me.has_password;
   return (
     <div className="wrap" style={{ paddingTop: 30, display: "grid", gap: 22 }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h2 style={{ margin: 0, fontSize: 30 }}>שלום{me.name ? ` ${me.name}` : ""} 👋</h2>
+        <h2 style={{ margin: 0, fontSize: 30 }}>שלום{me.name ? ` ${me.name}` : ""}</h2>
         <button className="btn sm" onClick={async () => { await call("/api/auth/me", "DELETE"); location.href = "/"; }}>יציאה</button>
       </div>
       {needSetup ? <Setup me={me} onDone={load} /> : <>
@@ -54,19 +55,19 @@ export default function Account() {
 }
 
 function Setup({ me, onDone }: { me: Me; onDone: () => void }) {
-  const [u, setU] = useState(me.username || me.email.split("@")[0].replace(/[^A-Za-z0-9._-]/g, "")), [p1, setP1] = useState(""), [p2, setP2] = useState("");
+  const [u, setU] = useState(me.username || ""), [p1, setP1] = useState(""), [p2, setP2] = useState("");
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   return (
     <form className="card" style={{ padding: 26, maxWidth: 560, display: "grid", gap: 12, borderColor: "var(--acc)" }}
       onSubmit={async (e) => { e.preventDefault(); setErr(""); if (p1 !== p2) return setErr("הסיסמאות לא זהות"); setBusy(true);
         try { await call("/api/auth/setup", "POST", { username: u, password: p1 }); onDone(); } catch (x: any) { setErr(x.message); } setBusy(false); }}>
-      <h3 style={{ margin: 0, fontSize: 24 }}>עוד צעד אחד: בחרי שם משתמש וסיסמה</h3>
-      <p className="mut" style={{ margin: 0 }}>מהפעם הבאה תוכלי להיכנס איתם, בלי לחכות לקוד במייל.</p>
-      <label className="f">שם משתמש<input value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" dir="ltr" style={{ textAlign: "right" }} /></label>
+      <h3 style={{ margin: 0, fontSize: 24 }}>עוד צעד אחד: בחרי סיסמה</h3>
+      <p className="mut" style={{ margin: 0 }}>מהפעם הבאה תיכנסי עם המייל והסיסמה. שם משתמש הוא לא חובה.</p>
+      <label className="f">שם משתמש (לא חובה)<input value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" dir="ltr" style={{ textAlign: "right" }} /></label>
       <label className="f">סיסמה (לפחות 8 תווים, אותיות וספרות)<input type="password" value={p1} onChange={(e) => setP1(e.target.value)} autoComplete="new-password" /></label>
       <label className="f">הסיסמה שוב<input type="password" value={p2} onChange={(e) => setP2(e.target.value)} autoComplete="new-password" /></label>
       {err && <p className="err" style={{ margin: 0 }} role="alert">{err}</p>}
-      <button className="btn pri" disabled={busy || !u || !p1}>{busy ? "שומרת…" : "שמירה והמשך"}</button>
+      <button className="btn pri" disabled={busy || !p1}>{busy ? "שומרת…" : "שמירה והמשך"}</button>
     </form>
   );
 }
@@ -121,8 +122,9 @@ function Security({ me, onSaved }: { me: Me; onSaved: () => void }) {
   return (
     <form className="card" style={{ padding: 22, display: "grid", gap: 12, alignContent: "start" }} onSubmit={async (e) => { e.preventDefault(); setMsg(""); setErr("");
       try { await call("/api/auth/setup", "POST", { username: u, current: cur, password: p1 || undefined }); setMsg("נשמר"); setCur(""); setP1(""); onSaved(); } catch (x: any) { setErr(x.message); } }}>
-      <h3 style={{ margin: 0, fontSize: 22 }}>שם משתמש וסיסמה</h3>
-      <label className="f">שם משתמש<input value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" dir="ltr" style={{ textAlign: "right" }} /></label>
+      <h3 style={{ margin: 0, fontSize: 22 }}>סיסמה ושם משתמש</h3>
+      <p className="mut" style={{ margin: 0, fontSize: 14 }}>נכנסים עם <b dir="ltr">{me.email}</b>{me.username ? <> או עם <b dir="ltr">{me.username}</b></> : null}.</p>
+      <label className="f">שם משתמש (לא חובה)<input value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" dir="ltr" style={{ textAlign: "right" }} /></label>
       <label className="f">סיסמה חדשה (להשאיר ריק אם לא משנים)<input type="password" value={p1} onChange={(e) => setP1(e.target.value)} autoComplete="new-password" /></label>
       <label className="f">הסיסמה הנוכחית (חובה כדי לשמור)<input type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" /></label>
       {msg && <p className="ok" style={{ margin: 0 }}>{msg}</p>}{err && <p className="err" style={{ margin: 0 }}>{err}</p>}

@@ -13,10 +13,10 @@ export async function POST(req: Request) {
   if (c.password_hash && !checkPasswordHash(String(b.current || ""), c.password_hash))
     return Response.json({ error: "הסיסמה הנוכחית לא נכונה" }, { status: 400 });
   const username = String(b.username ?? c.username ?? "").trim();
-  const err = usernameProblem(username) || (b.password ? passwordProblem(String(b.password)) : c.password_hash ? "" : "צריך לבחור סיסמה");
+  const err = (username ? usernameProblem(username) : "") || (b.password ? passwordProblem(String(b.password)) : c.password_hash ? "" : "צריך לבחור סיסמה");
   if (err) return Response.json({ error: err }, { status: 400 });
   try {
-    await sql`update customers set username = ${username}${b.password ? sql`, password_hash = ${hashPassword(String(b.password))}` : sql``} where id = ${me.id}`;
+    await sql`update customers set username = ${username || null}${b.password ? sql`, password_hash = ${hashPassword(String(b.password))}` : sql``} where id = ${me.id}`;
   } catch (e: any) {
     if (e.code === "23505") return Response.json({ error: "שם המשתמש הזה כבר תפוס. נסי אחר." }, { status: 409 });
     throw e;

@@ -1,4 +1,5 @@
 "use client";
+import Icon from "@/components/Icon";
 import { useEffect, useState } from "react";
 
 export default function CatalogEmail() {
@@ -13,7 +14,7 @@ export default function CatalogEmail() {
       <label className="f">או שלחו לי את הקטלוג למייל
         <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" dir="ltr" style={{ textAlign: "right" }} />
-          <button className="btn cyan" disabled={busy || !email} style={{ flex: "none" }}>{busy ? "שולחת…" : "✉️ שליחה"}</button>
+          <button className="btn cyan" disabled={busy || !email} style={{ flex: "none" }}>{busy ? "שולחת…" : <><Icon name="send" size={18} /> שליחה</>}</button>
         </div>
       </label>
       <input className="sr" tabIndex={-1} aria-hidden autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />

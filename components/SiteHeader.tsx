@@ -1,8 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import Icon from "./Icon";
 
 const NAV = [["/", "ראשי"], ["/shop", "קטלוג והזמנה"], ["/packages", "חבילות"], ["/how", "איך זה עובד"], ["/catalog", "הקטלוג להורדה"], ["/contact", "צור קשר"]] as const;
+
+export function BrandMark({ size = 42 }: { size?: number }) {
+  return <span className="mark" style={{ width: size, height: size }} aria-hidden><Icon name="bow" size={size * 0.62} stroke={2} /></span>;
+}
 
 export default function SiteHeader({ phone, area }: { phone: string; area: string }) {
   const path = usePathname();
@@ -13,36 +18,44 @@ export default function SiteHeader({ phone, area }: { phone: string; area: strin
 
   useEffect(() => {
     const read = () => { try { const c = JSON.parse(localStorage.getItem("cart") || "{}"); setCount(Object.values(c).reduce((t: number, q: any) => t + (+q || 0), 0) as number); } catch {} };
-    read();
-    window.addEventListener("cart", read); window.addEventListener("storage", read);
     const who = () => fetch("/api/auth/me").then((r) => r.json()).then((d) => { setMe(d.customer); setAdmin(!!d.is_admin); }).catch(() => {});
-    who(); window.addEventListener("auth", who);
+    read(); who();
+    window.addEventListener("cart", read); window.addEventListener("storage", read); window.addEventListener("auth", who);
     return () => { window.removeEventListener("cart", read); window.removeEventListener("storage", read); window.removeEventListener("auth", who); };
   }, []);
   useEffect(() => setOpen(false), [path]);
 
   const cur = (href: string) => ((href === "/" ? path === "/" : path === href || path.startsWith(href + "/")) ? "page" : undefined);
+  const who = me ? (me.name?.split(" ")[0] || me.username || "האזור האישי") : "כניסה";
   return (
     <>
       <div className="topstrip"><div className="in">
-        <span>✨ סוללות כלולות בכל הזמנה</span><span>📍 {area}</span><a href={`tel:${phone.replace(/\D/g, "")}`}>📞 <span dir="ltr">{phone}</span></a>
+        <span><Icon name="spark" size={15} /> סוללות כלולות בכל הזמנה</span>
+        <span><Icon name="pin" size={15} /> {area}</span>
+        <a href={`tel:${phone.replace(/\D/g, "")}`}><Icon name="phone" size={15} /> <span dir="ltr">{phone}</span></a>
       </div></div>
       <header className="site-head">
         <div className="wrap">
           <div className="in">
             <a href="/" className="brand" aria-label="נדלקים! דף הבית">
-              <span className="mark" aria-hidden>🎀</span>
+              <BrandMark />
               <span><b>נדלקים!</b><small>השכרת אביזרי אור וזוהר</small></span>
             </a>
-            <nav className="mainnav" aria-label="ניווט ראשי">{NAV.map(([h, l]) => <a key={h} href={h} aria-current={cur(h)}>{l}</a>)}
-              {admin && <a href="/admin" style={{ color: "#0a0e36", background: "var(--lime)", boxShadow: "0 0 12px rgba(198,255,61,.5)" }}>⚙️ ניהול</a>}</nav>
+            <nav className="mainnav" aria-label="ניווט ראשי">
+              {NAV.map(([h, l]) => <a key={h} href={h} aria-current={cur(h)}>{l}</a>)}
+              {admin && <a href="/admin" className="adminlink"><Icon name="gear" size={16} /> ניהול</a>}
+            </nav>
             <div className="head-actions">
-              <a className="iconbtn" href="/account" aria-label={me ? "האזור האישי" : "כניסה"}>👤 <span className="lbl">{me ? (me.username || me.name || "האזור האישי") : "כניסה / הרשמה"}</span></a>
-              <a className="iconbtn" href="/shop#cart" aria-label={`ההזמנה שלי, ${count} פריטים`}>🛒 <span className="lbl">ההזמנה שלי</span>{count > 0 && <span className="badge">{count}</span>}</a>
-              <button className="iconbtn burger" aria-expanded={open} aria-controls="mnav" onClick={() => setOpen(!open)} aria-label="תפריט">☰</button>
+              <a className="iconbtn" href="/account" aria-label={me ? "האזור האישי" : "כניסה לאזור האישי"}><Icon name="user" /><span className="lbl">{who}</span></a>
+              <a className="iconbtn" href="/shop#cart" aria-label={`ההזמנה שלי, ${count} פריטים`}><Icon name="bag" /><span className="lbl">ההזמנה שלי</span>{count > 0 && <span className="badge">{count}</span>}</a>
+              <button className="iconbtn burger" aria-expanded={open} aria-controls="mnav" onClick={() => setOpen(!open)} aria-label={open ? "סגירת התפריט" : "תפריט"}><Icon name={open ? "x" : "menu"} /></button>
             </div>
           </div>
-          <nav id="mnav" className="mobile-nav" data-open={open} aria-label="תפריט נייד">{NAV.map(([h, l]) => <a key={h} href={h} aria-current={cur(h)}>{l}</a>)}<a href="/account">האזור האישי</a>{admin && <a href="/admin">⚙️ ניהול</a>}</nav>
+          <nav id="mnav" className="mobile-nav" data-open={open} aria-label="תפריט נייד">
+            {NAV.map(([h, l]) => <a key={h} href={h} aria-current={cur(h)}>{l}</a>)}
+            <a href="/account">האזור האישי</a>
+            {admin && <a href="/admin"><Icon name="gear" size={16} /> ניהול</a>}
+          </nav>
         </div>
       </header>
     </>
