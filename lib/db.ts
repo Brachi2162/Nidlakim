@@ -20,10 +20,7 @@ export function ready() {
   return (globalThis.__ready ??= init().catch((e) => { globalThis.__ready = undefined; throw e; }));
 }
 
-async function init() {
-  await sql.begin(async (tx) => {
-    await tx`select pg_advisory_xact_lock(424242)`;
-    await tx.unsafe(`
+const DDL = `
       create table if not exists settings (key text primary key, value text not null);
       create table if not exists products (
         id serial primary key, code text unique not null, name text not null, description text not null default '',
@@ -74,9 +71,20 @@ async function init() {
       create table if not exists bundle_items (
         bundle_id int not null references products(id) on delete cascade, product_id int not null references products(id),
         qty int not null check (qty > 0), primary key (bundle_id, product_id));
-    `);
-    for (const [k, v] of Object.entries(DEFAULT_SETTINGS))
-      await tx`insert into settings (key, value) values (${k}, ${v}) on conflict do nothing`;
+`;
+// A stamp of the schema, settings keys and catalog version. When the database already carries it, startup is one quick query.
+const STAMP = (() => { const t = DDL + Object.keys(DEFAULT_SETTINGS).join(",") + CATALOG_VERSION; let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return CATALOG_VERSION + ":" + (h >>> 0).toString(36); })();
+
+async function init() {
+  try {
+    const [r] = await sql`select value from settings where key = 'schema_stamp'`;
+    if (r?.value === STAMP) return;
+  } catch {}
+  await sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(424242)`;
+    await tx.unsafe(DDL);
+    const rows = Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ key, value }));
+    await tx`insert into settings ${tx(rows, "key", "value")} on conflict do nothing`;
     // Loads the catalog. When a new catalog version arrives, the old products are hidden (old orders keep pointing at them)
     // and the new catalog goes in with its bundles.
     const [{ value: ver }] = await tx`select value from settings where key = 'catalog_version'`;
@@ -93,6 +101,7 @@ async function init() {
         await tx`insert into bundle_items (bundle_id, product_id, qty) values (${ids.get(p.code)!}, ${ids.get(c)!}, ${q})`;
       await tx`update settings set value = ${CATALOG_VERSION} where key = 'catalog_version'`;
     }
+    await tx`insert into settings (key, value) values ('schema_stamp', ${STAMP}) on conflict (key) do update set value = excluded.value`;
   });
 }
 

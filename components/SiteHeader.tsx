@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import Icon from "./Icon";
 
 const NAV = [["/", "ראשי"], ["/shop", "קטלוג והזמנה"], ["/packages", "חבילות"], ["/how", "איך זה עובד"], ["/catalog", "הקטלוג להורדה"], ["/contact", "צור קשר"]] as const;
@@ -41,23 +42,23 @@ export default function SiteHeader({ phone, area }: { phone: string; area: strin
       <header className="site-head">
         <div className="wrap">
           <div className="in">
-            <a href="/" className="brand" aria-label="נדלקים! דף הבית">
+            <Link href="/" className="brand" aria-label="נדלקים! דף הבית">
               <Logo />
-            </a>
+            </Link>
             <nav className="mainnav" aria-label="ניווט ראשי">
-              {NAV.map(([h, l]) => <a key={h} href={h} aria-current={cur(h)}>{l}</a>)}
-              {admin && <a href="/admin" className="adminlink"><Icon name="gear" size={16} /> ניהול</a>}
+              {NAV.map(([h, l]) => <Link key={h} href={h} aria-current={cur(h)}>{l}</Link>)}
             </nav>
             <div className="head-actions">
-              <a className="iconbtn" href="/account" aria-label={me ? "האזור האישי" : "כניסה לאזור האישי"}><Icon name="user" /><span className="lbl">{who}</span></a>
-              <a className="iconbtn" href="/shop#cart" aria-label={`ההזמנה שלי, ${count} פריטים`}><Icon name="bag" /><span className="lbl">ההזמנה שלי</span>{count > 0 && <span className="badge">{count}</span>}</a>
+              {admin && <Link className="iconbtn adminlink" href="/admin" aria-label="ניהול"><Icon name="gear" /><span className="lbl">ניהול</span></Link>}
+              <Link className="iconbtn" href="/account" aria-label={me ? "האזור האישי" : "כניסה לאזור האישי"}><Icon name="user" /><span className="lbl">{who}</span></Link>
+              <Link className="iconbtn" href="/shop#cart" aria-label={`ההזמנה שלי, ${count} פריטים`}><Icon name="bag" /><span className="lbl">ההזמנה שלי</span>{count > 0 && <span className="badge">{count}</span>}</Link>
               <button className="iconbtn burger" aria-expanded={open} aria-controls="mnav" onClick={() => setOpen(!open)} aria-label={open ? "סגירת התפריט" : "תפריט"}><Icon name={open ? "x" : "menu"} /></button>
             </div>
           </div>
           <nav id="mnav" className="mobile-nav" data-open={open} aria-label="תפריט נייד">
-            {NAV.map(([h, l]) => <a key={h} href={h} aria-current={cur(h)}>{l}</a>)}
-            <a href="/account">האזור האישי</a>
-            {admin && <a href="/admin"><Icon name="gear" size={16} /> ניהול</a>}
+            {NAV.map(([h, l]) => <Link key={h} href={h} aria-current={cur(h)}>{l}</Link>)}
+            <Link href="/account">האזור האישי</Link>
+            {admin && <Link href="/admin"><Icon name="gear" size={16} /> ניהול</Link>}
           </nav>
         </div>
       </header>

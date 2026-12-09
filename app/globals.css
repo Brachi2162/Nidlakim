@@ -414,3 +414,21 @@ select option { background: #0d0c1b; }
 .modal-back { background: rgba(3,2,8,.78); }
 .logo-img { filter: none; }
 html { overflow-x: clip; }
+
+/* header: never wrap; tuck the menu into the burger before it gets crowded */
+.mainnav a, .iconbtn, .btn { white-space: nowrap; }
+.mainnav { flex-wrap: nowrap; }
+.head-actions { flex: none; }
+.iconbtn.adminlink { padding: 0 14px; }
+@media (max-width: 1240px) { .mainnav a { padding: 8px 9px; font-size: 15px; } .head-actions .lbl { display: none; } .iconbtn { padding: 0 12px; } }
+@media (max-width: 1060px) {
+  .mainnav { display: none; }
+  .burger { display: inline-flex; }
+  .mobile-nav[data-open="true"] { display: grid; gap: 2px; padding: 8px 0 14px; border-top: 1px solid var(--line); }
+  .mobile-nav a { padding: 12px 8px; border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 500; }
+}
+@media (max-width: 420px) { .head-actions { gap: 6px; } .iconbtn { padding: 0 10px; min-height: 40px; } .logo-img { max-height: 46px; } }
+/* instant feedback while a page loads */
+.page-loading { min-height: 50vh; display: grid; place-items: center; }
+.page-loading span { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(94,231,245,.2); border-top-color: #8ff1fa; box-shadow: 0 0 14px rgba(94,231,245,.4); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
