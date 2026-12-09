@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { sql, ready, reservedMap, getSettings, fillTerms, bundleParts } from "@/lib/db";
+import { sql, ready, reservedMap, getSettings, fillTerms, bundleParts, adminEmails } from "@/lib/db";
 import { sendMail, orderEmail } from "@/lib/mail";
 import { getCustomer } from "@/lib/customer";
 
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
     const { order, items } = result;
     await Promise.all([
       sendMail(order.email, `קיבלנו את ההזמנה שלך – ${s.business_name}`, orderEmail(order, items, s, site, `שלום ${order.customer_name}, ההזמנה התקבלה. נאשר אותה בהקדם.`), from),
-      sendMail(s.email, `הזמנה חדשה מס׳ ${order.id + 1000} – ${order.customer_name}`, orderEmail(order, items, s, site, `הזמנה חדשה התקבלה באתר. לניהול: ${site}/admin`), from),
+      ...adminEmails(s).map((to) => sendMail(to, `הזמנה חדשה מס׳ ${order.id + 1000} – ${order.customer_name}`, orderEmail(order, items, s, site, `הזמנה חדשה התקבלה באתר. לניהול: ${site}/admin`), from)),
     ]);
     return Response.json({ token });
   } catch (e) {

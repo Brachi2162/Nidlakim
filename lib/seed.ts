@@ -48,6 +48,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   tagline: "השמחה שלך, באור אחר",
   phone: "054-854-2902",
   email: "brw2902@gmail.com",
+  admin_emails: "brw2902@gmail.com, st0534103550@gmail.com",
   area: "ביתר עילית · אפשרות הגעה לירושלים ולבית שמש",
   deposit: "100",
   min_order: "50",

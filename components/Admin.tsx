@@ -72,6 +72,9 @@ function Login({ onIn }: { onIn: () => void }) {
       <form className="card" style={{ padding: 26, display: "flex", flexDirection: "column", gap: 14 }}
         onSubmit={async (e) => { e.preventDefault(); setBusy(true); setErr(""); try { await api("/api/admin/login", { method: "POST", body: JSON.stringify({ password: p }) }); onIn(); } catch (x: any) { setErr(x.message); } setBusy(false); }}>
         <h1 style={{ margin: 0, fontSize: 30, color: "var(--acc)" }}>נדלקים! · ניהול</h1>
+        <p style={{ margin: 0 }}>צוות נדלקים נכנס דרך <a href="/account">האזור האישי</a> (קוד במייל או Google), ואז הניהול נפתח לבד.</p>
+        <a className="btn pri" href="/account">כניסה דרך האזור האישי</a>
+        <p className="mut" style={{ margin: "6px 0 0", fontSize: 14 }}>או עם סיסמת הגיבוי:</p>
         <label className="f">סיסמה<input type="password" value={p} onChange={(e) => setP(e.target.value)} autoFocus autoComplete="current-password" /></label>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
         <button className="btn pri" disabled={busy || !p}>כניסה</button>
@@ -374,7 +377,7 @@ function ProductForm({ p, cats, onClose, onSaved, onAuth }: { p: any; cats: stri
 }
 
 const FIELDS: [string, string, string?][] = [
-  ["business_name", "שם העסק"], ["tagline", "סלוגן"], ["area", "אזור שירות"], ["phone", "טלפון"], ["email", "מייל העסק (אליו מגיעות ההזמנות)"],
+  ["business_name", "שם העסק"], ["tagline", "סלוגן"], ["area", "אזור שירות"], ["phone", "טלפון"], ["email", "מייל העסק (כתובת השולח ללקוחות)"], ["admin_emails", "צוות: מיילים שמקבלים הזמנות ורואים ניהול (מופרדים בפסיק)"],
   ["deposit", "פיקדון ₪"], ["min_order", "מינימום הזמנה ₪"], ["late_fee", "קנס איחור ליום ₪"], ["delivery_fee", "מחיר משלוח ₪"],
   ["pickup_address", "כתובת איסוף (נשלחת רק אחרי אישור)"], ["pickup_hours", "שעות איסוף והחזרה"],
   ["bit_phone", "מספר לתשלום בביט / פייבוקס"], ["payment_link", "קישור לדף תשלום באשראי (אם תפתחי סליקה)"], ["terms", "טופס אחריות", "area"],

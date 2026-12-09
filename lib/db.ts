@@ -147,6 +147,11 @@ export function imageSrc(p: { id: number; image_url: string | null; has_image?: 
   return p.image_url || "";
 }
 
+// The team: these addresses get order and message emails, and after verified sign-in they see management.
+export function adminEmails(s: Record<string, string>) {
+  return (s.admin_emails || s.email || "").split(/[,;\s]+/).map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@"));
+}
+
 export function fillTerms(s: Record<string, string>) {
   return (s.terms || "").replace(/\{(\w+)\}/g, (_, k) => s[k] ?? "");
 }

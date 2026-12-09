@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { checkPassword, adminToken } from "@/lib/auth";
+import { endSession } from "@/lib/customer";
 
 const tries = new Map<string, { n: number; until: number }>();
 
@@ -21,5 +22,6 @@ export async function POST(req: Request) {
 
 export async function DELETE() {
   (await cookies()).delete("adm");
+  await endSession();
   return Response.json({ ok: true });
 }

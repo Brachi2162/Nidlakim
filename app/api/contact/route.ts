@@ -1,4 +1,4 @@
-import { sql, ready, getSettings } from "@/lib/db";
+import { sql, ready, getSettings, adminEmails } from "@/lib/db";
 import { getCustomer } from "@/lib/customer";
 import { sendMail } from "@/lib/mail";
 
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const me = await getCustomer().catch(() => null);
   await sql`insert into contact_messages (kind, name, contact, text, customer_id) values (${kind}, ${name}, ${contact}, ${text}, ${me?.id ?? null})`;
   const s = await getSettings();
-  await sendMail(s.email, `${kind === "idea" ? "💡 רעיון חדש" : "✉️ הודעה חדשה"} מהאתר${name ? ` – ${name}` : ""}`,
+  for (const to of adminEmails(s)) await sendMail(to, `${kind === "idea" ? "💡 רעיון חדש" : "✉️ הודעה חדשה"} מהאתר${name ? ` – ${name}` : ""}`,
     `<div dir="rtl" style="font-family:Arial,sans-serif"><p><b>${kind === "idea" ? "רעיון להשכרה" : "הודעה"}</b> מ${esc(name || "אנונימית")}${contact ? ` (${esc(contact)})` : ""}:</p>
      <p style="white-space:pre-wrap;background:#f5f3fb;padding:12px;border-radius:8px">${esc(text)}</p></div>`, { name: s.business_name, email: s.email });
   return Response.json({ ok: true });

@@ -10,7 +10,7 @@ export default function SiteFooter({ s }: { s: Record<string, string> }) {
         <div><h4>צרי קשר</h4><a href={`tel:${s.phone.replace(/\D/g, "")}`} dir="ltr" style={{ textAlign: "right" }}>{s.phone}</a><a href={`mailto:${s.email}`}>{s.email}</a><a href="/contact">שליחת הודעה</a><a href="/contact?kind=idea">הצעת רעיון להשכרה</a></div>
         <div><h4>טוב לדעת</h4><span style={{ display: "block" }}>מינימום הזמנה ₪{s.min_order}</span><span style={{ display: "block" }}>סוללות כלולות</span><span style={{ display: "block" }}>{s.area}</span></div>
       </div>
-      <div className="wrap bottom"><span>© {new Date().getFullYear()} {s.business_name}</span><a href="/admin" style={{ display: "inline", fontSize: 12, opacity: .6 }}>כניסת מנהלת</a></div>
+      <div className="wrap bottom"><span>© {new Date().getFullYear()} {s.business_name}</span><span>{s.area}</span></div>
     </footer>
   );
 }

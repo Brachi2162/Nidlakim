@@ -1,11 +1,12 @@
-import { sql } from "@/lib/db";
+import { sql, getSettings, adminEmails } from "@/lib/db";
 import { getCustomer, endSession } from "@/lib/customer";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const c = await getCustomer().catch(() => null);
-  return Response.json({ customer: c, google_client_id: process.env.GOOGLE_CLIENT_ID || null });
+  const is_admin = !!c && adminEmails(await getSettings()).includes(c.email.toLowerCase());
+  return Response.json({ customer: c, is_admin, google_client_id: process.env.GOOGLE_CLIENT_ID || null });
 }
 
 export async function PATCH(req: Request) {
