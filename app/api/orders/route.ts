@@ -8,6 +8,22 @@ export const dynamic = "force-dynamic";
 const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const str = (s: unknown, max = 300) => String(s ?? "").trim().slice(0, max);
 
+const isKey = (k: unknown): k is string => typeof k === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(k);
+
+// After a lost reply, the page asks by its own key whether the order was saved.
+export async function GET(req: Request) {
+  const key = new URL(req.url).searchParams.get("key");
+  if (!isKey(key)) return bad("בקשה לא תקינה");
+  try {
+    await ready();
+    const [o] = await sql`select token from orders where client_key = ${key}`;
+    return Response.json({ token: o?.token ?? null });
+  } catch (e) { console.error(e); return Response.json({ error: "לא הצלחנו לבדוק" }, { status: 500 }); }
+}
+
+// Emails must not hold the reply: whatever has not gone out within a few seconds is logged and skipped.
+const within = (ms: number, p: Promise<unknown>) => Promise.race([p, new Promise((r) => setTimeout(() => { console.error("mail slower than", ms, "ms"); r(false); }, ms))]);
+
 export async function POST(req: Request) {
   let b: any;
   try { b = await req.json(); } catch { return bad("בקשה לא תקינה"); }
@@ -36,6 +52,11 @@ export async function POST(req: Request) {
     }
     if (!want.size) return bad("הסל ריק");
 
+    const key = isKey(b.client_key) ? b.client_key : null;
+    if (key) { // the same submit sent twice: answer with the order already saved
+      const [old] = await sql`select token from orders where client_key = ${key}`;
+      if (old) return Response.json({ token: old.token });
+    }
     const me = await getCustomer().catch(() => null);
     const token = crypto.randomBytes(16).toString("base64url");
     // One transaction that locks the ordered products, so two customers can't take the last unit at the same moment.
@@ -65,10 +86,10 @@ export async function POST(req: Request) {
       const fee = method === "delivery" ? +s.delivery_fee : 0;
       const total = Math.round((subtotal + fee) * 100) / 100;
       const [o] = await tx`insert into orders (token, customer_name, institution, phone, email, event_date, pickup_date, return_date,
-          pickup_method, pickup_time, address, notes, payment_method, subtotal, delivery_fee, total, deposit, signature, signed_name, terms_text, signed_at, customer_id)
+          pickup_method, pickup_time, address, notes, payment_method, subtotal, delivery_fee, total, deposit, signature, signed_name, terms_text, signed_at, customer_id, client_key)
         values (${token}, ${name}, ${str(b.institution, 120)}, ${phone}, ${email}, ${b.event_date}, ${b.pickup_date}, ${b.return_date},
           ${method}, ${str(b.pickup_time, 60)}, ${address}, ${str(b.notes, 1000)}, ${payment}, ${subtotal}, ${fee}, ${total}, ${+s.deposit},
-          ${signature}, ${str(b.signed_name, 100)}, ${fillTerms(s)}, now(), ${me?.id ?? null}) returning *, event_date::text, pickup_date::text, return_date::text`;
+          ${signature}, ${str(b.signed_name, 100)}, ${fillTerms(s)}, now(), ${me?.id ?? null}, ${key}) returning *, event_date::text, pickup_date::text, return_date::text`;
       for (const p of prods)
         await tx`insert into order_items (order_id, product_id, code, name, qty, price) values (${o.id}, ${p.id}, ${p.code}, ${p.name}, ${want.get(p.id)!}, ${p.price})`;
       await tx`insert into order_events (order_id, text) values (${o.id}, 'ההזמנה התקבלה באתר וטופס האחריות נחתם')`;
@@ -81,13 +102,17 @@ export async function POST(req: Request) {
     const site = process.env.URL || new URL(req.url).origin;
     const from = { name: s.business_name, email: s.email };
     const { order, items } = result;
-    await Promise.all([
+    await within(4000, Promise.all([
       sendMail(order.email, `קיבלנו את ההזמנה שלך – ${s.business_name}`, orderEmail(order, items, s, site, `שלום ${order.customer_name}, ההזמנה התקבלה. נאשר אותה בהקדם.`), from),
       ...adminEmails(s).map((to) => sendMail(to, `הזמנה חדשה מס׳ ${order.id + 1000} – ${order.customer_name}`, orderEmail(order, items, s, site, `הזמנה חדשה התקבלה באתר. לניהול: ${site}/admin`), from)),
-    ]);
+    ]));
     return Response.json({ token });
-  } catch (e) {
+  } catch (e: any) {
     console.error(e);
+    if (e?.code === "23505" && String(e?.constraint_name || e?.constraint || "").includes("client_key")) {
+      const [o] = await sql`select token from orders where client_key = ${b.client_key}`.catch(() => []);
+      if (o) return Response.json({ token: o.token });
+    }
     return Response.json({ error: "משהו השתבש בשמירת ההזמנה. נסי שוב, ואם זה חוזר התקשרי אלינו." }, { status: 500 });
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 import Icon from "@/components/Icon";
 import { BrandMark } from "./SiteHeader";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Signature from "./Signature";
 import { hrefForCat } from "@/lib/cats";
 
@@ -312,14 +312,33 @@ function Checkout({ s, me, onLogin, lines, subtotal, over, event, pickup, ret, o
     return () => { document.removeEventListener("keydown", k); document.body.style.overflow = ""; };
   }, [onClose]);
 
+  const keyRef = useRef("");
   const submit = async () => {
     setBusy(true); setErr("");
+    // One key per order: a repeated submit never makes a second order, and a lost reply can be looked up.
+    if (!keyRef.current) keyRef.current = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, "");
+    const key = keyRef.current;
+    const lookup = async () => {
+      for (let i = 0; i < 4; i++) {
+        await new Promise((r) => setTimeout(r, 1500 + i * 1500));
+        try { const d = await (await fetch(`/api/orders?key=${key}`, { cache: "no-store" })).json(); if (d.token) return d.token as string; } catch {}
+      }
+      return null;
+    };
     try {
-      const r = await fetch("/api/orders", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...f, signature, event_date: event, pickup_date: pickup, return_date: ret, items: lines.map((l) => ({ id: l.p.id, qty: l.q })) }) });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "שגיאה");
-      onDone(d.token);
+      let r: Response | null = null;
+      try {
+        r = await fetch("/api/orders", { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...f, signature, client_key: key, event_date: event, pickup_date: pickup, return_date: ret, items: lines.map((l) => ({ id: l.p.id, qty: l.q })) }) });
+      } catch {}
+      let d: any = null;
+      if (r) { const text = await r.text(); try { d = JSON.parse(text); } catch {} }
+      if (d && r?.ok && d.token) return onDone(d.token);
+      if (d?.error) throw new Error(d.error);
+      // No proper reply (network or server hiccup): check whether the order was saved anyway.
+      const token = await lookup();
+      if (token) return onDone(token);
+      throw new Error(`השרת לא ענה כמו שצריך${r ? ` (קוד ${r.status})` : ""}, וההזמנה לא נשמרה. אפשר ללחוץ שוב על "שליחת ההזמנה" – לא תיווצר הזמנה כפולה.`);
     } catch (e: any) { setErr(e.message || "שגיאה"); setBusy(false); }
   };
 

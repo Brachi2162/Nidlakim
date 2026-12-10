@@ -59,6 +59,8 @@ const DDL = `
         token_hash text primary key, customer_id int not null references customers(id) on delete cascade,
         expires_at timestamptz not null, created_at timestamptz not null default now());
       alter table orders add column if not exists customer_id int references customers(id);
+      alter table orders add column if not exists client_key text;
+      create unique index if not exists orders_client_key on orders (client_key);
       alter table customers add column if not exists username text;
       alter table customers add column if not exists password_hash text;
       alter table customers add column if not exists failed_logins int not null default 0;
