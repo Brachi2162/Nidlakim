@@ -42,8 +42,14 @@ export async function POST(req: Request) {
     const address = str(b.address, 200);
     if (method === "delivery" && !address) return bad("חסרה כתובת למשלוח");
     const payment = b.payment_method === "bit" && s.bit_enabled === "1" ? "bit" : b.payment_method === "card" && s.payment_link ? "card" : "on_pickup";
-    const signature = String(b.signature || "");
-    if (!signature.startsWith("data:image/png;base64,") || signature.length > 400_000) return bad("חסרה חתימה");
+    // The signature arrives as drawing coordinates (text) and is stored as a small SVG picture.
+    const path = String(b.signature_path || "");
+    let signature = "";
+    if (path && path.length <= 60_000 && /^(M\d{1,3} \d{1,3}(L\d{1,3} \d{1,3})*)+$/.test(path)) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 150"><path d="${path}" fill="none" stroke="#0D0F1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      signature = "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
+    } else if (String(b.signature || "").startsWith("data:image/png;base64,") && String(b.signature).length <= 400_000) signature = String(b.signature);
+    if (!signature) return bad("חסרה חתימה");
     if (!b.agree || !str(b.signed_name)) return bad("צריך לאשר את תנאי האחריות ולכתוב שם מלא");
     const want = new Map<number, number>();
     for (const it of Array.isArray(b.items) ? b.items : []) {

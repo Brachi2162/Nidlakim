@@ -329,15 +329,17 @@ function Checkout({ s, me, onLogin, lines, subtotal, over, event, pickup, ret, o
       let r: Response | null = null;
       try {
         r = await fetch("/api/orders", { method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...f, signature, client_key: key, event_date: event, pickup_date: pickup, return_date: ret, items: lines.map((l) => ({ id: l.p.id, qty: l.q })) }) });
+          body: JSON.stringify({ ...f, signature_path: signature, client_key: key, event_date: event, pickup_date: pickup, return_date: ret, items: lines.map((l) => ({ id: l.p.id, qty: l.q })) }) });
       } catch {}
-      let d: any = null;
-      if (r) { const text = await r.text(); try { d = JSON.parse(text); } catch {} }
+      let d: any = null, text = "";
+      if (r) { text = await r.text(); try { d = JSON.parse(text); } catch {} }
       if (d && r?.ok && d.token) return onDone(d.token);
       if (d?.error) throw new Error(d.error);
       // No proper reply (network or server hiccup): check whether the order was saved anyway.
       const token = await lookup();
       if (token) return onDone(token);
+      if (r && (r.status === 403 || r.status === 418 || /netfree|נטפרי|רימון|filter/i.test(text)))
+        throw new Error(`נראה שסינון האינטרנט שלך (כמו נטפרי) חסם את שליחת ההזמנה (קוד ${r.status}). אפשר לנסות שוב, או להתקשר אלינו ונרשום את ההזמנה בטלפון.`);
       throw new Error(`השרת לא ענה כמו שצריך${r ? ` (קוד ${r.status})` : ""}, וההזמנה לא נשמרה. אפשר ללחוץ שוב על "שליחת ההזמנה" – לא תיווצר הזמנה כפולה.`);
     } catch (e: any) { setErr(e.message || "שגיאה"); setBusy(false); }
   };
