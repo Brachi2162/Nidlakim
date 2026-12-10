@@ -199,6 +199,10 @@ function Orders({ tick, onOpen, onAuth }: { tick: number; onOpen: (id: number) =
         </select>
         <input placeholder="חיפוש לפי שם, טלפון או מספר הזמנה" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 340 }} />
         <span className="mut">{list.length} הזמנות</span>
+        <button className="btn sm" disabled={!list.length} style={{ marginInlineStart: "auto" }}
+          onClick={() => window.open(`/admin/receipts?ids=${list.map((o) => o.id).join(",")}`, "_blank")}>
+          הדפסת קבלות לכל {list.length} ההזמנות המוצגות
+        </button>
       </div>
       {err && <p className="err">{err}</p>}
       <div style={{ display: "grid", gap: 8 }}>{list.map((o) => <OrderLine key={o.id} o={o} onOpen={onOpen} />)}</div>
@@ -223,7 +227,10 @@ function OrderDrawer({ id, onClose, onChanged, onAuth }: { id: number; onClose: 
       <div style={{ width: "min(560px, 100%)", height: "100%", overflowY: "auto", background: "var(--panel)", borderInlineEnd: "1px solid var(--line2)", padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="row" style={{ justifyContent: "space-between" }}>
           <h2 style={{ margin: 0, fontSize: 26 }}>הזמנה #{id + 1000}</h2>
-          <button className="btn sm" onClick={onClose}>סגירה ✕</button>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn sm" onClick={() => window.open(`/admin/receipts?ids=${id}&print=1`, "_blank")}>הדפסת קבלה</button>
+            <button className="btn sm" onClick={onClose}>סגירה ✕</button>
+          </div>
         </div>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
         {!o ? <p className="mut">טוען…</p> : <>

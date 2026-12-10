@@ -433,3 +433,33 @@ html { overflow-x: clip; }
 .page-loading span { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(94,231,245,.2); border-top-color: #8ff1fa; box-shadow: 0 0 14px rgba(94,231,245,.4); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .site-foot .bottom .credit a { display: inline; padding: 0; color: #8ff1fa; } .site-foot .bottom .credit a:hover { color: #fff; text-shadow: var(--txt-c); }
+
+/* ===== receipts (management) — white paper on screen and on print ===== */
+.receipts { padding: 20px 12px 60px; display: grid; gap: 22px; justify-items: center; }
+.receipt-tools { position: sticky; top: 0; z-index: 5; width: min(800px, 100%); display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-radius: 16px; background: rgba(10,9,22,.95); box-shadow: var(--neon-c); }
+.paper { width: min(800px, 100%); background: #fff; color: #1a1a2b; border-radius: 10px; padding: 36px 40px; box-shadow: 0 10px 40px rgba(0,0,0,.5); font-family: Heebo, Arial, sans-serif; }
+.paper * { text-shadow: none !important; }
+.receipt header { display: flex; justify-content: space-between; gap: 20px; border-bottom: 3px solid #e04aa8; padding-bottom: 14px; }
+.receipt .biz { font-family: "Varela Round", sans-serif; font-size: 30px; color: #c2358f; }
+.receipt .sub { color: #555; font-size: 13px; margin-top: 2px; }
+.receipt .doc { text-align: left; font-size: 14px; color: #333; }
+.receipt .doc .title { font-size: 26px; font-weight: 800; color: #1a1a2b; }
+.receipt .who { display: grid; gap: 4px; margin: 18px 0; font-size: 14.5px; }
+.receipt .who span { display: inline-block; min-width: 64px; color: #777; }
+.receipt table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.receipt th { background: #f3eef8; text-align: right; padding: 8px; color: #333; }
+.receipt td { padding: 8px; border-bottom: 1px solid #eee; }
+.receipt th:nth-child(n+3), .receipt td:nth-child(n+3) { text-align: center; }
+.receipt tfoot td { font-weight: 800; font-size: 16px; border-bottom: 0; border-top: 2px solid #1a1a2b; }
+.receipt tfoot td:first-child { text-align: left; }
+.receipt .pay { margin-top: 16px; display: grid; gap: 4px; font-size: 14px; }
+.receipt footer { margin-top: 26px; padding-top: 12px; border-top: 1px dashed #ccc; text-align: center; color: #444; }
+.receipt footer .small { font-size: 11.5px; color: #888; margin-top: 4px; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff !important; }
+  .receipts { padding: 0; gap: 0; }
+  .paper { box-shadow: none; border-radius: 0; padding: 0; width: 100%; }
+  .receipt { break-after: page; page-break-after: always; }
+  .receipt:last-child { break-after: auto; page-break-after: auto; }
+}
