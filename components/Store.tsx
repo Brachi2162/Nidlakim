@@ -4,6 +4,7 @@ import { BrandMark } from "./SiteHeader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Signature from "./Signature";
 import { hrefForCat } from "@/lib/cats";
+import { readJson, foreignReply } from "@/lib/readJson";
 
 type P = { id: number; code: string; name: string; description: string; category: string; unit: string; price: number; kind: string; stock: number; image: string; available: number | null; parts?: { code: string; name: string; qty: number }[] };
 type S = { business_name: string; tagline: string; phone: string; email: string; deposit: number; min_order: number; delivery_enabled: boolean; delivery_fee: number; pickup_address: string; pickup_hours: string; terms: string; card_available: boolean; bit_enabled: boolean; bit_phone: string; area: string };
@@ -211,7 +212,7 @@ export function Login({ googleId, onClose, onIn }: { googleId: string | null; on
   const go = (m: Mode) => { setMode(m); setErr(""); setInfo(""); setSent(false); setCode(""); };
   const post = async (url: string, body: any) => {
     setBusy(true); setErr("");
-    try { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const d = await r.json();
+    try { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const d = await readJson(r);
       if (!r.ok) throw new Error(d.error || "שגיאה"); return true; } catch (e: any) { setErr(e.message); return false; } finally { setBusy(false); }
   };
   useEffect(() => {
@@ -338,9 +339,7 @@ function Checkout({ s, me, onLogin, lines, subtotal, over, event, pickup, ret, o
       // No proper reply (network or server hiccup): check whether the order was saved anyway.
       const token = await lookup();
       if (token) return onDone(token);
-      if (r && (r.status === 403 || r.status === 418 || /netfree|נטפרי|רימון|filter/i.test(text)))
-        throw new Error(`נראה שסינון האינטרנט שלך (כמו נטפרי) חסם את שליחת ההזמנה (קוד ${r.status}). אפשר לנסות שוב, או להתקשר אלינו ונרשום את ההזמנה בטלפון.`);
-      throw new Error(`השרת לא ענה כמו שצריך${r ? ` (קוד ${r.status})` : ""}, וההזמנה לא נשמרה. אפשר ללחוץ שוב על "שליחת ההזמנה" – לא תיווצר הזמנה כפולה.`);
+      throw new Error(`${r ? foreignReply(r, text) : "אין חיבור לאתר."} ההזמנה לא נשמרה. אפשר ללחוץ שוב על "שליחת ההזמנה" – לא תיווצר הזמנה כפולה.`);
     } catch (e: any) { setErr(e.message || "שגיאה"); setBusy(false); }
   };
 

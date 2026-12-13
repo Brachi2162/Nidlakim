@@ -3,6 +3,7 @@ import Icon from "@/components/Icon";
 import { useCallback, useEffect, useState } from "react";
 import { Login } from "./Store";
 import { payLabel } from "@/lib/pay";
+import { readJson, foreignReply } from "@/lib/readJson";
 
 type Me = { id: number; email: string; name: string; phone: string; institution: string; username: string | null; has_password: boolean };
 type O = { id: number; token: string; status: string; event_date: string; pickup_date: string; return_date: string; total: number; paid: boolean; payment_method: string; items: { name: string; qty: number }[] };
@@ -12,7 +13,7 @@ const he = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("he-IL", 
 
 async function call(url: string, method: string, body?: any) {
   const r = await fetch(url, { method, headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-  const d = await r.json().catch(() => ({}));
+  const d = await readJson(r);
   if (!r.ok) throw new Error(d.error || "שגיאה");
   return d;
 }

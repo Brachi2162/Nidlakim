@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Thumb } from "./Store";
 import { payLabel } from "@/lib/pay";
+import { readJson, foreignReply } from "@/lib/readJson";
 
 type O = { id: number; token: string; created_at: string; status: string; customer_name: string; institution: string; phone: string; email: string;
   event_date: string; pickup_date: string; return_date: string; pickup_method: string; pickup_time: string; address: string;
@@ -19,7 +20,7 @@ const wa = (phone: string) => "https://wa.me/972" + phone.replace(/\D/g, "").rep
 
 async function api(path: string, init?: RequestInit) {
   const r = await fetch(path, { ...init, headers: { "content-type": "application/json", ...(init?.headers || {}) } });
-  const d = await r.json().catch(() => ({}));
+  const d = await readJson(r);
   if (r.status === 401) throw Object.assign(new Error("auth"), { auth: true });
   if (!r.ok) throw new Error(d.error || "שגיאה");
   return d;

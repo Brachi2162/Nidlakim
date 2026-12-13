@@ -1,6 +1,7 @@
 "use client";
 import Icon from "@/components/Icon";
 import { useEffect, useState } from "react";
+import { readJson, foreignReply } from "@/lib/readJson";
 
 const IDEAS = ["שלט 'מזל טוב' מואר", "אותיות ומספרים מאירים", "מכונת עשן נמוך", "רחבת ריקודים מוארת", "שער בלונים מואר", "חישוקי לד לריקוד"];
 
@@ -24,7 +25,7 @@ export default function Contact() {
     <form className="card" style={{ padding: 24, display: "grid", gap: 14 }} onSubmit={async (e) => {
       e.preventDefault(); setBusy(true); setErr("");
       try { const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, kind }) });
-        const d = await r.json(); if (!r.ok) throw new Error(d.error || "שגיאה"); setDone(true); } catch (x: any) { setErr(x.message); } setBusy(false); }}>
+        const d = await readJson(r); if (!r.ok) throw new Error(d.error || "שגיאה"); setDone(true); } catch (x: any) { setErr(x.message); } setBusy(false); }}>
       <div className="chipnav" role="tablist" aria-label="סוג פנייה">
         <button type="button" role="tab" aria-selected={kind === "message"} aria-pressed={kind === "message"} onClick={() => setKind("message")}><Icon name="chat" size={18} /> הודעה</button>
         <button type="button" role="tab" aria-selected={kind === "idea"} aria-pressed={kind === "idea"} onClick={() => setKind("idea")}><Icon name="bulb" size={18} /> רעיון למשהו להשכיר</button>

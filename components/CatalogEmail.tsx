@@ -1,6 +1,7 @@
 "use client";
 import Icon from "@/components/Icon";
 import { useEffect, useState } from "react";
+import { readJson, foreignReply } from "@/lib/readJson";
 
 export default function CatalogEmail() {
   const [email, setEmail] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState(""), [hp, setHp] = useState("");
@@ -9,7 +10,7 @@ export default function CatalogEmail() {
     <form style={{ display: "grid", gap: 10, borderTop: "1px solid var(--line)", paddingTop: 18 }} onSubmit={async (e) => {
       e.preventDefault(); setBusy(true); setErr(""); setMsg("");
       try { const r = await fetch("/api/catalog-email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, website: hp }) });
-        const d = await r.json(); if (!r.ok) throw new Error(d.error || "שגיאה"); setMsg(`שלחנו את הקטלוג ל־${email}. אם הוא לא מגיע תוך כמה דקות, כדאי לבדוק בספאם.`); } catch (x: any) { setErr(x.message); }
+        const d = await readJson(r); if (!r.ok) throw new Error(d.error || "שגיאה"); setMsg(`שלחנו את הקטלוג ל־${email}. אם הוא לא מגיע תוך כמה דקות, כדאי לבדוק בספאם.`); } catch (x: any) { setErr(x.message); }
       setBusy(false); }}>
       <label className="f">או שלחו לי את הקטלוג למייל
         <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
