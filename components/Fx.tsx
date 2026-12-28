@@ -37,6 +37,30 @@ export default function Fx() {
     return () => { io.disconnect(); mo.disconnect(); };
   }, [path]);
 
+  // cards tilt toward the mouse; the hero's spotlight follows it
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover)").matches) return;
+    let raf = 0;
+    const move = (e: PointerEvent) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const t = e.target as Element | null;
+        const card = t?.closest?.(".pcard, .bcard, .occ") as HTMLElement | null;
+        document.querySelectorAll(".tilting").forEach((c) => { if (c !== card) { c.classList.remove("tilting"); (c as HTMLElement).style.removeProperty("--rx"); (c as HTMLElement).style.removeProperty("--ry"); } });
+        if (card) {
+          const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+          card.classList.add("tilting");
+          card.style.setProperty("--rx", `${(-y * 7).toFixed(2)}deg`); card.style.setProperty("--ry", `${(x * 9).toFixed(2)}deg`);
+          card.style.setProperty("--gx", `${((x + 0.5) * 100).toFixed(1)}%`); card.style.setProperty("--gy", `${((y + 0.5) * 100).toFixed(1)}%`);
+        }
+        const hero = t?.closest?.(".hero") as HTMLElement | null;
+        if (hero) { const r = hero.getBoundingClientRect(); hero.style.setProperty("--mx", `${e.clientX - r.left}px`); hero.style.setProperty("--my", `${e.clientY - r.top}px`); }
+      });
+    };
+    addEventListener("pointermove", move, { passive: true });
+    return () => { removeEventListener("pointermove", move); cancelAnimationFrame(raf); };
+  }, []);
+
   // neon progress line + "back to top"
   useEffect(() => {
     const bar = document.getElementById("fx-progress");
@@ -73,6 +97,11 @@ export default function Fx() {
   return (
     <>
       <div className="fx-progress" aria-hidden><span id="fx-progress" /></div>
+      <div className="floaters" aria-hidden>
+        {Array.from({ length: 16 }, (_, i) => (
+          <i key={i} className={["st", "dot", "ring", "st"][i % 4]} style={{ left: `${(i * 61) % 100}%`, animationDelay: `${-(i * 2.3) % 26}s`, animationDuration: `${20 + (i % 5) * 4}s`, ["--c" as any]: COLORS[i % COLORS.length], ["--s" as any]: `${8 + (i % 4) * 5}px` }}>{i % 4 === 0 || i % 4 === 3 ? "✦" : ""}</i>
+        ))}
+      </div>
       <button className={"to-top" + (top ? " show" : "")} onClick={() => scrollTo({ top: 0, behavior: "smooth" })} aria-label="חזרה למעלה" tabIndex={top ? 0 : -1}>
         <Icon name="arrow" size={20} style={{ transform: "rotate(90deg)" }} />
       </button>

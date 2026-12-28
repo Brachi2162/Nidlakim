@@ -35,7 +35,7 @@ export default async function Home() {
         <div className="wrap in">
           <div>
             <span className="eyebrow"><Icon name="bow" size={16} /> קטלוג ומחירון השכרה · תשפ״ז</span>
-            <h1>השמחה שלך,<br />באור אחר</h1>
+            <h1>השמחה שלך,<br /><span className="shimmer">באור אחר</span></h1>
             <p className="lead">השכרת אביזרים מאירים לבתי ספר, לכיתות ולכל שמחה: וילונות לד, פנסי במה, אור שחור ואביזרי זוהר לכל המשתתפות. בוחרים תאריך, רואים מה פנוי ומזמינים אונליין.</p>
             <div className="row" style={{ marginTop: 28 }}>
               <a className="btn pri" href="/shop" style={{ minHeight: 54, fontSize: 18, padding: "0 28px" }}>לקטלוג ולהזמנה</a>
@@ -48,6 +48,16 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <div className="marquee" aria-hidden>
+        <div className="track">
+          {[0, 1].map((k) => (
+            <div key={k} className="run">
+              {["סוללות כלולות בכל הזמנה", "רואים מה פנוי לפני שמזמינים", "חבילות מוכנות במחיר משתלם", "איסוף מביתר עילית", "אפשרות הגעה לירושלים ולבית שמש", "טופס אחריות חתום ואישור במייל", "וילונות לד · פנסי במה · אור שחור · אביזרי זוהר"].map((t) => <span key={t}><i>✦</i>{t}</span>)}
+            </div>
+          ))}
+        </div>
+      </div>
 
       <div className="trust"><div className="wrap"><div className="in">
         <div className="it"><span className="ic"><Icon name="calendar" size={22} /></span><div><b>זמינות לפי תאריך</b><span>רואים מה פנוי לפני שמזמינים</span></div></div>
@@ -114,6 +124,7 @@ export default async function Home() {
 
       <section className="section"><div className="wrap">
         <div className="cta-band">
+          <div className="bubbles" aria-hidden>{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ left: `${6 + i * 11}%`, animationDelay: `${(i * 0.9) % 6}s`, animationDuration: `${6 + (i % 4)}s`, width: 10 + (i % 3) * 8, height: 10 + (i % 3) * 8 }} />)}</div>
           <div><h2>חסר לכן משהו?</h2><p style={{ margin: "6px 0 0", color: "#e4e0ff" }}>יש לכן רעיון לאביזר שהייתן רוצות לשכור? ספרו לנו, ואולי הוא יופיע בקטלוג הבא.</p></div>
           <div className="row"><a className="btn pri" href="/contact?kind=idea"><Icon name="bulb" size={18} /> הצעת רעיון</a><a className="btn ghost-light" href="/contact"><Icon name="chat" size={18} /> שליחת הודעה</a></div>
         </div>
