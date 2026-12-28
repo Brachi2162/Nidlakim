@@ -1,6 +1,6 @@
 // Product photos (4 angles each, in public/p) and the products that came with them.
 // Applied once per MEDIA_VERSION, at startup; it never touches prices, stock or texts already set in management.
-export const MEDIA_VERSION = "1";
+export const MEDIA_VERSION = "2";
 
 const four = (code: string) => [1, 2, 3, 4].map((n) => `/p/${code}-${n}.jpg`);
 
@@ -30,6 +30,30 @@ export const DRAFTS: { code: string; name: string; category: string }[] = [
   { code: "N35", name: "סט מניפות תכלת", category: "תוספות" },
 ];
 
+// Version 2: the new products go on the site, with a short description and unit. Until a price is set in management
+// they show "price coming soon" and can only be asked about, not ordered. Texts already edited in management are kept.
+export const PUBLISH: Record<string, { description: string; unit: string }> = {
+  N04: { description: "ארבעים שרשראות פיות דקות עם נורות לד חמות. נכנסות לצנצנות, לבקבוקים ולזרי פרחים, ומפזרות אור עדין על השולחנות.", unit: "סט" },
+  N06: { description: "חבל יוטה עבה עם נורות לד קטנות לאורכו, באורך 3 מטר. מקשט מעקות, במות ושולחנות במראה טבעי וחם.", unit: "יחידה" },
+  N07: { description: "מנורות תלויות בצורת מדוזה, עם זרועות זוהרות בצבעי RGB מתחלפים. נראות כאילו הן מרחפות באוויר.", unit: "סט" },
+  N09: { description: "רחבת ריקודים מוארת ממשבצות אור צבעוניות שמתחלפות. הופכת כל פינה לרחבה של מסיבה.", unit: "יחידה" },
+  N11: { description: "מקרן אפקטים בגוון זהוב, שמטיל על הקירות והתקרה דוגמה של אור מנצנץ. נשלט בכפתורים.", unit: "יחידה" },
+  N12: { description: "מקרן גלקסיה שממלא את החדר באורות צבעוניים מסתחררים, כמו שמי לילה.", unit: "יחידה" },
+  N13: { description: "מיקרופונים דמה בצבע כסף ושחור, למופעים, להצגות ולצילומים.", unit: "סט" },
+  N16: { description: "חמישים מקלות קצף זוהרים בצבעים חזקים, לחלק לכל המשתתפות ולהדליק את האולם.", unit: "סט" },
+  N20: { description: "שנים־עשר שרוכים זוהרים עם לד, באורך 120 ס״מ, בכמה צבעים. מאירים נעליים, תלבושות וקישוטים.", unit: "סט" },
+  N21: { description: "שרוכים שחורים עם כוכבים שזוהרים בחושך. נטענים באור ומאירים כשמחשיכים.", unit: "סט" },
+  N24: { description: "שנים־עשר צבעי אקריליק שזוהרים בחושך, לציור, לקישוט ולפעילויות יצירה.", unit: "סט" },
+  N25: { description: "אבני זוהר כחולות שנטענות באור ומאירות בחושך. לקישוט שולחנות, אגרטלים ושבילים.", unit: "סט" },
+  N26: { description: "חישוק, מקל וכדור חוף שזוהרים באורות צבעוניים. למשחק ולמופע בחושך.", unit: "סט" },
+  N30: { description: "מקרן גלי מים שמטיל אור כחול גלי, כאילו נמצאים מתחת לים. עם יתד לנעיצה.", unit: "יחידה" },
+  N31: { description: "מסגרות שחורות עומדות, לשלטים, לתפריטים ולתמונות על השולחן.", unit: "סט" },
+  N32: { description: "פונפונים מטאליים מנצנצים בצבעים שונים, לריקודים, להופעות ולקישוט.", unit: "סט" },
+  N33: { description: "מעמדי אקריליק שקופים בגודל A6, בגוונים עדינים. לשלטים קטנים, למספרי שולחן ולתפריטים.", unit: "סט" },
+  N34: { description: "מעמדים בצורת גזע עץ בשלושה גבהים, עם אור חם מבפנים. לעמדות, למרכזי שולחן ולפינות צילום.", unit: "סט" },
+  N35: { description: "סט מניפות במבוק בצבע תכלת, עם שקיות בד ותגיות. מתנה קטנה ונעימה לכל משתתפת.", unit: "סט" },
+};
+
 export async function applyMedia(tx: any) {
   for (const code of PHOTOS) {
     const imgs = four(code);
@@ -42,5 +66,11 @@ export async function applyMedia(tx: any) {
     await tx`insert into products (code, name, description, category, unit, price, stock, kind, active, sort, image_url, images)
       values (${d.code}, ${d.name}, '', ${d.category}, 'יחידה', 0, 0, 'rent', false, ${900 + i}, ${imgs[0]}, ${imgs})
       on conflict do nothing`;
+  }
+  for (const [code, d] of Object.entries(PUBLISH)) {
+    await tx`update products set active = true, updated_at = now(),
+      description = case when description = '' then ${d.description} else description end,
+      unit = case when unit = 'יחידה' then ${d.unit} else unit end
+      where code = ${code}`;
   }
 }

@@ -70,6 +70,8 @@ export async function POST(req: Request) {
       const ids = [...want.keys()].sort((a, c) => a - c);
       const prods = await tx`select id, code, name, price::float, stock, kind, active from products where id in ${tx(ids)} order by id`;
       if (prods.length !== ids.length || prods.some((p) => !p.active)) return { error: "אחד הפריטים כבר לא זמין בקטלוג. רענני את העמוד." };
+      const unpriced = prods.find((p) => !(p.price > 0));
+      if (unpriced) return { error: `ל"${unpriced.name}" עוד אין מחיר באתר, ולכן אי אפשר להזמין אותו כרגע. אפשר לפנות אלינו לבירור.` };
       // What the order actually takes from stock: single items, plus every part of every bundle.
       const parts = await bundleParts(tx);
       const need = new Map<number, number>();

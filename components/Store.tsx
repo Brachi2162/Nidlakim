@@ -186,7 +186,8 @@ export default function Store({ category }: { category?: string }) {
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 20, marginTop: bundles.length ? 0 : 14 }}>
           {shown.map((p) => {
-            const q = cart[p.id] || 0, av = p.available, none = av === 0;
+            const soon = !(p.price > 0);
+            const q = cart[p.id] || 0, av = p.available, none = !soon && av === 0;
             const per = p.kind === "sale" ? "לקנייה" : p.unit === "יחידה" ? (p.price < 5 ? "ליחידה" : "להשכרה") : "ל" + p.unit.replace(/^סט של.*/, "סט").replace(/^חבילה של.*/, "חבילה");
             return (
               <article key={p.id} className="pcard" style={{ opacity: none && !q ? 0.6 : 1 }}>
@@ -199,10 +200,12 @@ export default function Store({ category }: { category?: string }) {
                   <h3><Link href={`/product/${p.code}`}>{p.name}</Link></h3>
                   <p className="pdesc">{p.description}</p>
                   <div className="pmeta">
-                    <span className="pprice">₪{p.price}<small> {per}</small></span>
-                    {av !== null ? (!none && <span className="avail">פנוי: {av}</span>) : <span className="avail mut">{p.unit}</span>}
+                    {soon ? <span className="soon">המחיר בקרוב</span> : <span className="pprice">₪{p.price}<small> {per}</small></span>}
+                    {soon ? <span className="tag-new">חדש</span> : av !== null ? (!none && <span className="avail">פנוי: {av}</span>) : <span className="avail mut">{p.unit}</span>}
                   </div>
-                  {q === 0 ? (
+                  {soon ? (
+                    <a className="btn addbtn ask" href={`/contact?about=${encodeURIComponent(p.name)}`}><Icon name="chat" size={18} /> לבירור מחיר</a>
+                  ) : q === 0 ? (
                     <button className="btn pri addbtn" disabled={none} onClick={() => add(p)}><Icon name="bag" size={18} /> הוספה לסל</button>
                   ) : (
                     <div className="incart">

@@ -907,3 +907,10 @@ html[data-theme="light"] .bubbles i { border-color: rgba(167,123,255,.55); }
   .floaters, .bubbles { display: none; }
   .shimmer { color: #fff !important; background: none; }
 }
+/* products without a price yet */
+.soon { font: 700 15px Rubik, sans-serif; color: var(--acc); }
+.pp-price.soon { font-size: 22px; }
+.tag-new { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: #fff; background: linear-gradient(90deg, #a77bff, #5fd4e8); box-shadow: 0 0 10px rgba(167,123,255,.5); }
+.btn.ask { border-color: var(--acc) !important; color: var(--acc) !important; }
+.btn.ask:hover { background: rgba(238,79,156,.08) !important; box-shadow: 0 0 14px rgba(238,79,156,.3) !important; }
+html[data-theme="dark"] .btn.ask { color: #ff9ccb !important; }

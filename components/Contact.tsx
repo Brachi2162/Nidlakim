@@ -10,7 +10,10 @@ export default function Contact() {
   const [f, setF] = useState({ name: "", contact: "", text: "", website: "" });
   const [busy, setBusy] = useState(false), [done, setDone] = useState(false), [err, setErr] = useState("");
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("kind") === "idea") setKind("idea");
+    const q = new URLSearchParams(location.search);
+    if (q.get("kind") === "idea") setKind("idea");
+    const about = (q.get("about") || "").slice(0, 120);
+    if (about) setF((x) => ({ ...x, text: x.text || `שלום, אשמח לשמוע מה המחיר של "${about}" ואם הוא פנוי לתאריך שלי.` }));
     fetch("/api/auth/me").then((r) => r.json()).then((d) => d.customer && setF((x) => ({ ...x, name: x.name || d.customer.name, contact: x.contact || d.customer.phone || d.customer.email }))).catch(() => {});
   }, []);
   if (done) return (

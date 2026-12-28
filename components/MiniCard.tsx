@@ -12,8 +12,8 @@ export default function MiniCard({ p }: { p: any }) {
       </Link>
       <div className="pbody">
         <h3><Link href={`/product/${p.code}`}>{p.name}</Link></h3>
-        <div className="pmeta"><span className="pprice">₪{p.price}<small> {per(p)}</small></span></div>
-        <AddToCart id={p.id} name={p.name} max={p.kind === "bundle" ? 99 : p.stock} />
+        <div className="pmeta">{p.price > 0 ? <span className="pprice">₪{p.price}<small> {per(p)}</small></span> : <span className="soon">המחיר בקרוב</span>}</div>
+        <AddToCart id={p.id} name={p.name} max={p.kind === "bundle" ? 99 : p.stock} price={p.price} />
       </div>
     </article>
   );

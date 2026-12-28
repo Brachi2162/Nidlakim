@@ -11,6 +11,8 @@ import { hrefForCat } from "@/lib/cats";
 // Stored ready-made and refreshed every 5 minutes (and at once after a change in management).
 export const revalidate = 300;
 
+// Products that don't run on batteries (glow-in-the-dark, dummies), on top of everything in "תוספות".
+const NO_POWER = new Set(["N13", "N21"]);
 const cols = `id, code, name, description, category, unit, price::float, kind, stock, image_url, images, image is not null as has_image, extract(epoch from updated_at)::bigint::text as updated`;
 async function load(code: string) {
   await ready();
@@ -45,7 +47,7 @@ export default async function Product({ params }: { params: Promise<{ code: stri
         <div className="pp-info">
           <a className="pp-cat" href={hrefForCat(p.category)}>{p.category}</a>
           <h1>{p.name}</h1>
-          <div className="pp-price">₪{p.price}<small> {per(p)}</small></div>
+          {p.price > 0 ? <div className="pp-price">₪{p.price}<small> {per(p)}</small></div> : <div className="pp-price soon">המחיר בקרוב</div>}
           <p className="pp-desc">{p.description}</p>
           {parts.length > 0 && (
             <div className="pp-parts">
@@ -57,10 +59,11 @@ export default async function Product({ params }: { params: Promise<{ code: stri
             {p.kind !== "bundle" && <><dt>יחידה</dt><dd>{p.unit}</dd></>}
             <dt>מק״ט</dt><dd>{p.code}</dd>
           </dl>
-          <ProductAvail id={p.id} stock={p.stock} bundle={p.kind === "bundle"} />
-          <div className="pp-buy"><AddToCart id={p.id} name={p.name} max={p.kind === "bundle" ? 99 : p.stock} big /></div>
+          {p.price > 0 ? <ProductAvail id={p.id} stock={p.stock} bundle={p.kind === "bundle"} />
+            : <p className="pavail"><span>מוצר חדש בקטלוג. המחיר יעודכן בקרוב, ובינתיים אפשר לברר אצלנו מחיר וזמינות.</span></p>}
+          <div className="pp-buy"><AddToCart id={p.id} name={p.name} max={p.kind === "bundle" ? 99 : p.stock} price={p.price} big /></div>
           <ul className="pp-perks">
-            <li><Icon name="battery" size={18} /> סוללות כלולות, הכול מגיע מוכן להדלקה</li>
+            {!NO_POWER.has(p.code) && p.category !== "תוספות" && <li><Icon name="battery" size={18} /> סוללות כלולות, הכול מגיע מוכן להדלקה</li>}
             <li><Icon name="pin" size={18} /> איסוף מ{s.area ? s.area.split("·")[0].trim() : "ביתר עילית"}{["1", "true"].includes(s.delivery_enabled) ? ", או משלוח" : ""}</li>
             {+s.deposit > 0 && <li><Icon name="lock" size={18} /> פיקדון ₪{s.deposit} באיסוף, שחוזר אחרי בדיקת הציוד</li>}
           </ul>
