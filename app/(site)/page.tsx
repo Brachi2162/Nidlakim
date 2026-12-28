@@ -2,6 +2,7 @@ import Icon from "@/components/Icon";
 import { sql, ready, getSettings, imageSrc } from "@/lib/db";
 import { Leds } from "@/components/Leds";
 import { CATS } from "@/lib/cats";
+import MiniCard from "@/components/MiniCard";
 
 // Stored ready-made and refreshed every 5 minutes (and at once after a change in management).
 export const revalidate = 300;
@@ -12,12 +13,13 @@ export default async function Home() {
   try {
     await ready();
     s = await getSettings();
-    products = (await sql`select id, code, name, description, category, unit, price::float, kind, image_url, image is not null as has_image,
+    products = (await sql`select id, code, name, description, category, unit, price::float, kind, stock, image_url, image is not null as has_image,
       extract(epoch from updated_at)::bigint::text as updated from products where active order by sort, id`).map((p: any) => ({ ...p, image: imageSrc(p) }));
   } catch (e) { console.error(e); }
   const bundles = products.filter((p) => p.kind === "bundle" && p.code !== "P7").slice(0, 3);
   const cats = CATS.map((c) => ({ ...c, img: products.find((p) => p.category === c.name && p.image)?.image, n: products.filter((p) => p.category === c.name).length })).filter((x) => x.n);
-  const byCode = (c: string) => products.find((p) => p.code === c)?.image;
+  // A taste of the catalog: the first rentable items that have a picture.
+  const popular = products.filter((p) => p.kind === "rent" && p.image).slice(0, 8);
   const colors = ["#c6ff3d", "#4fe3ff", "#ff4fb8"];
 
   return (
@@ -34,6 +36,9 @@ export default async function Home() {
               <a className="btn ghost-light" href="/packages" style={{ minHeight: 54 }}>חבילות משתלמות</a>
               <a className="btn cyan" href="/catalog" style={{ minHeight: 54 }}><Icon name="download" size={18} /> הקטלוג להורדה</a>
             </div>
+            <nav className="hero-cats" aria-label="קטגוריות">
+              {cats.map((c) => <a key={c.slug} href={`/shop/${c.slug}`}>{c.name}</a>)}
+            </nav>
           </div>
         </div>
       </section>
@@ -45,11 +50,16 @@ export default async function Home() {
         <div className="it"><span className="ic" style={{ ["--c" as any]: "#ffc83d" }}><Icon name="sign" size={22} /></span><div><b>הזמנה אונליין</b><span>טופס אחריות חתום ואישור במייל</span></div></div>
       </div></div></div>
 
+      {popular.length > 0 && <section className="section"><div className="wrap">
+        <div className="sec-title"><div><h2>פריטים נבחרים</h2><p>טעימה מהקטלוג. אפשר להוסיף לסל ישר מכאן</p></div><a className="btn" href="/shop">לכל הקטלוג ←</a></div>
+        <div className="mini-grid">{popular.map((p) => <MiniCard key={p.id} p={p} />)}</div>
+      </div></section>}
+
       <section className="section"><div className="wrap">
         <div className="sec-title"><div><h2><span className="secnum" style={{ ["--c" as any]: "#ffc83d" }}>01</span>חבילות משתלמות</h2><p>הכול מוכן מראש. בוחרים חבילה ונדלקים</p></div><a className="btn" href="/packages">לכל החבילות ←</a></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 20 }}>
           {bundles.map((b, i) => (
-            <a key={b.id} href="/packages" className="pcard" style={{ textDecoration: "none", color: "inherit", borderColor: colors[i % 3], boxShadow: `0 0 18px ${colors[i % 3]}55` }}>
+            <a key={b.id} href={`/product/${b.code}`} className="pcard" style={{ textDecoration: "none", color: "inherit" }}>
               <div className="ph" style={{ aspectRatio: "16/10" }}>
                 {b.image && <img src={b.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
                 <span className="ribbon" style={{ ["--c" as any]: colors[i % 3] }}>₪{b.price}</span>
@@ -71,6 +81,18 @@ export default async function Home() {
               {c.img && <img src={c.img} alt="" />}
               <div><b>{c.name}</b><span>{c.info} · {c.n} פריטים</span></div>
             </a>
+          ))}
+        </div>
+      </div></section>
+
+      <section className="section"><div className="wrap">
+        <div className="sec-title"><div><h2>לכל אירוע</h2><p>כמה רעיונות למה שאפשר להאיר</p></div></div>
+        <div className="occasions">
+          {[["star", "מסיבת כיתה", "משקפי ניאון, כפפות זוהרות ואור שחור לכל המשתתפות", "/shop/glow"],
+            ["spark", "הצגה ומופע", "פנסי במה, סטרוב ומכונת בועות שהופכים במה לאירוע", "/shop/stage"],
+            ["bulb", "שמחה ואולם", "וילונות לד, שרשראות נורות ונרות לד לאווירה חמה", "/shop/lighting"],
+            ["box", "חבילה מוכנה", "הכול כבר מורכב לכן מראש, במחיר משתלם", "/packages"]].map(([ic, t, d, h]) => (
+            <a key={t} className="occ" href={h}><span className="ic"><Icon name={ic as any} size={24} /></span><b>{t}</b><span>{d}</span></a>
           ))}
         </div>
       </div></section>

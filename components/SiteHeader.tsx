@@ -16,6 +16,17 @@ export function Logo({ h = 54 }: { h?: number }) {
   return <img className="logo-img" src="/logo-sm.png" alt="נדלקים" width={Math.round(h * 2.1)} height={h} />;
 }
 
+function ThemeToggle() {
+  const [t, setT] = useState<"light" | "dark">("light");
+  useEffect(() => { setT(document.documentElement.dataset.theme === "dark" ? "dark" : "light"); }, []);
+  const flip = () => {
+    const n = t === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = n; setT(n);
+    try { localStorage.setItem("theme", n); } catch {}
+  };
+  return <button className="iconbtn theme" onClick={flip} aria-label={t === "dark" ? "מעבר לעיצוב בהיר" : "מעבר לעיצוב כהה"} title={t === "dark" ? "עיצוב בהיר" : "עיצוב כהה"}><Icon name={t === "dark" ? "sun" : "moon"} /></button>;
+}
+
 export default function SiteHeader({ phone, area }: { phone: string; area: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -51,6 +62,7 @@ export default function SiteHeader({ phone, area }: { phone: string; area: strin
               {NAV.map(([h, l]) => <Link key={h} href={h} aria-current={cur(h)}>{l}</Link>)}
             </nav>
             <div className="head-actions">
+              <ThemeToggle />
               {admin && <Link className="iconbtn adminlink" href="/admin" aria-label="ניהול"><Icon name="gear" /><span className="lbl">ניהול</span></Link>}
               <Link className="iconbtn" href="/account" aria-label={me ? "האזור האישי" : "כניסה לאזור האישי"}><Icon name="user" /><span className="lbl">{who}</span></Link>
               <button className="iconbtn cartbtn" onClick={openCart} aria-label={`הסל, ${count} פריטים`}><Icon name="bag" /><span className="lbl">הסל</span>{count > 0 && <span className="badge">{count}</span>}</button>

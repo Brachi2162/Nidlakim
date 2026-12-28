@@ -10,3 +10,6 @@ export function writeCart(c: Cart) {
 }
 export const cartCount = (c: Cart) => Object.values(c).reduce((t, q) => t + (+q || 0), 0);
 export const openCart = () => window.dispatchEvent(new Event("open-cart"));
+
+// Shows the "added to cart" note (drawn by the side cart, on every page).
+export const announceAdded = (name: string) => window.dispatchEvent(new CustomEvent("cart-added", { detail: name }));

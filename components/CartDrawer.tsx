@@ -15,6 +15,13 @@ export default function CartDrawer() {
   const [minOrder, setMinOrder] = useState(0);
   const [dates, setDates] = useState<{ event: string; pickup: string; ret: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState("");
+  useEffect(() => {
+    const t = (e: Event) => setToast((e as CustomEvent).detail || "");
+    window.addEventListener("cart-added", t);
+    return () => window.removeEventListener("cart-added", t);
+  }, []);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 3500); return () => clearTimeout(t); }, [toast]);
 
   const load = useCallback(() => {
     setCart(readCart());
@@ -56,7 +63,13 @@ export default function CartDrawer() {
     else location.href = "/shop?checkout=1";
   };
 
-  if (!open) return null;
+  const count = Object.values(cart).reduce((t, q) => t + (+q || 0), 0);
+  if (!open) return toast ? (
+    <div className="toast noprint" role="status">
+      <Icon name="check" size={18} /><span><b>{toast}</b> נוסף לסל</span>
+      <button className="btn sm" onClick={() => { setToast(""); load(); setOpen(true); }}>לסל ({count})</button>
+    </div>
+  ) : null;
   return (
     <div className="drawer-back" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
       <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="cart-h">

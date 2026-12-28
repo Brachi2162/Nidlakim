@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Signature from "./Signature";
 import { hrefForCat } from "@/lib/cats";
 import { readJson, foreignReply } from "@/lib/readJson";
-import { openCart } from "@/lib/cart";
+import { openCart, announceAdded } from "@/lib/cart";
+import Link from "next/link";
 
 type P = { id: number; code: string; name: string; description: string; category: string; unit: string; price: number; kind: string; stock: number; image: string; available: number | null; parts?: { code: string; name: string; qty: number }[] };
 type S = { business_name: string; tagline: string; phone: string; email: string; deposit: number; min_order: number; delivery_enabled: boolean; delivery_fee: number; pickup_address: string; pickup_hours: string; terms: string; card_available: boolean; bit_enabled: boolean; bit_phone: string; area: string };
@@ -61,8 +62,7 @@ export default function Store({ category }: { category?: string }) {
     saved.current = raw;
     try { localStorage.setItem("cart", raw); window.dispatchEvent(new Event("cart")); } catch {}
   }, [cart]);
-  const [toast, setToast] = useState("");
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 3500); return () => clearTimeout(t); }, [toast]);
+
   // The chosen dates are kept while moving between catalog pages.
   useEffect(() => { try { const d = JSON.parse(localStorage.getItem("dates") || "null"); if (d?.event && d.event >= today) { setEvent(d.event); setPickup(d.pickup); setRet(d.ret); } } catch {} }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { if (event) localStorage.setItem("dates", JSON.stringify({ event, pickup, ret })); } catch {} }, [event, pickup, ret]);
@@ -98,7 +98,7 @@ export default function Store({ category }: { category?: string }) {
     q = Math.max(0, Math.min(q, max));
     setCart((c) => { const n = { ...c }; if (q) n[p.id] = q; else delete n[p.id]; return n; });
   };
-  const add = (p: P) => { setQty(p, 1); setToast(p.name); };
+  const add = (p: P) => { setQty(p, 1); announceAdded(p.name); };
 
   const startCheckout = useRef<() => void>(() => {});
   startCheckout.current = () => {
@@ -165,7 +165,7 @@ export default function Store({ category }: { category?: string }) {
                     <span className="ribbon">{p.code === "P6" ? "הכי משתלם" : "חבילה"}</span></div>
                   <div style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 9 }}>
                     <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-                      <h3 style={{ margin: 0, fontSize: 26 }}>{p.name}</h3>
+                      <h3 style={{ margin: 0, fontSize: 26 }}><Link href={`/product/${p.code}`}>{p.name}</Link></h3>
                       <span className="bprice">₪{p.price}</span>
                     </div>
                     <p style={{ margin: 0, fontSize: 15 }}><span className="inc">בחבילה: </span>{(p.parts || []).map((x) => `${x.qty > 1 ? x.qty + " " : ""}${x.name}`).join(" · ")}</p>
@@ -190,13 +190,13 @@ export default function Store({ category }: { category?: string }) {
             const per = p.kind === "sale" ? "לקנייה" : p.unit === "יחידה" ? (p.price < 5 ? "ליחידה" : "להשכרה") : "ל" + p.unit.replace(/^סט של.*/, "סט").replace(/^חבילה של.*/, "חבילה");
             return (
               <article key={p.id} className="pcard" style={{ opacity: none && !q ? 0.6 : 1 }}>
-                <div className="ph">
+                <Link href={`/product/${p.code}`} className="ph" aria-label={p.name}>
                   <Thumb p={p} />
                   {p.kind === "sale" && <span className="tag sale">נשאר אצלכן</span>}
                   {none && <span className="tag busy">תפוס בתאריכים האלה</span>}
-                </div>
+                </Link>
                 <div className="pbody">
-                  <h3>{p.name}</h3>
+                  <h3><Link href={`/product/${p.code}`}>{p.name}</Link></h3>
                   <p className="pdesc">{p.description}</p>
                   <div className="pmeta">
                     <span className="pprice">₪{p.price}<small> {per}</small></span>
@@ -221,13 +221,6 @@ export default function Store({ category }: { category?: string }) {
         </div>
         <div id="cart" />
       </main>
-
-      {toast && !checkout && (
-        <div className="toast noprint" role="status">
-          <Icon name="check" size={18} /><span><b>{toast}</b> נוסף לסל</span>
-          <button className="btn sm" onClick={() => { setToast(""); openCart(); }}>לסל ({count})</button>
-        </div>
-      )}
 
       {checkout && s && <Checkout s={s} me={me} onLogin={() => setLogin(true)} lines={lines} subtotal={subtotal} over={over.map((l) => l.p.name)} event={event} pickup={pickup} ret={ret}
         onClose={() => setCheckout(false)} setQty={setQty} onDone={(token) => { try { localStorage.removeItem("cart"); window.dispatchEvent(new Event("cart")); } catch {} location.href = "/order/" + token; }} />}
