@@ -26,6 +26,12 @@ export default async function Home() {
     <main>
       <section className="hero solo">
         <Leds />
+        <div className="twinkles" aria-hidden>
+          {[[8, 30], [16, 70], [24, 18], [33, 55], [70, 22], [78, 64], [86, 35], [92, 78], [52, 12], [60, 84], [4, 88], [44, 92]].map(([l, t], i) => (
+            <span key={i} style={{ left: `${l}%`, top: `${t}%`, animationDelay: `${(i * 0.43) % 3}s`, ["--c" as any]: ["#ee4f9c", "#5fd4e8", "#ffc83d", "#a77bff"][i % 4] }} />
+          ))}
+          <i className="orb o1" /><i className="orb o2" /><i className="orb o3" />
+        </div>
         <div className="wrap in">
           <div>
             <span className="eyebrow"><Icon name="bow" size={16} /> קטלוג ומחירון השכרה · תשפ״ז</span>

@@ -1,5 +1,6 @@
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import Fx from "@/components/Fx";
 import { getSettings } from "@/lib/db";
 
 // Stored ready-made and refreshed every 5 minutes (and at once after a change in management).
@@ -13,6 +14,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteHeader phone={safe.phone} area={safe.area} />
       {children}
       <SiteFooter s={safe} />
+      <Fx />
     </>
   );
 }

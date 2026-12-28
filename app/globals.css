@@ -756,3 +756,73 @@ html[data-theme="dark"] .pcard { box-shadow: 0 0 0 1px rgba(255,255,255,.02) !im
   .btn.pri, .pcard, .bcard, .occ { transition: box-shadow .2s, border-color .2s, transform .15s, background .15s; }
 }
 .sec-title h2 { display: block !important; }
+
+/* =================================================================
+   EFFECTS — scroll reveal, sparkles, twinkles, colored grid.
+   ================================================================= */
+/* rise-in while scrolling (only once the effects script runs, so nothing hides without it) */
+html.fx:not(.fx-calm) .rv { opacity: 0; transform: translateY(22px) scale(.985); }
+html.fx:not(.fx-calm) .rv.in { opacity: 1; transform: none; transition: opacity .6s ease var(--d, 0ms), transform .6s cubic-bezier(.2,.8,.2,1) var(--d, 0ms), box-shadow .2s, border-color .2s; }
+
+/* neon progress line at the very top */
+.fx-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 80; pointer-events: none; }
+.fx-progress span { display: block; height: 100%; transform-origin: right; transform: scaleX(0);
+  background: linear-gradient(270deg, #ee4f9c, #a77bff, #5fd4e8); box-shadow: 0 0 10px rgba(238,79,156,.9), 0 0 18px rgba(95,212,232,.6); }
+
+/* back to top */
+.to-top { position: fixed; bottom: 22px; left: 22px; z-index: 30; width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ee4f9c, #a77bff);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.15), 0 6px 22px rgba(238,79,156,.55); opacity: 0; transform: translateY(14px) scale(.9); pointer-events: none; transition: opacity .25s, transform .25s; }
+.to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+.to-top:hover { box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 8px 30px rgba(238,79,156,.8); }
+
+/* stars when adding to the cart */
+.spark { position: fixed; z-index: 90; pointer-events: none; transform: translate(-50%, -50%); text-shadow: 0 0 8px currentColor; animation: spark .85s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes spark { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.4); }
+  70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) rotate(var(--r)) scale(1.1); } }
+.cartbtn.bump { animation: bump .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.18) rotate(-4deg); } 70% { transform: scale(.96); } 100% { transform: none; } }
+.cartbtn.bump .badge { animation: badgePop .5s; }
+@keyframes badgePop { 40% { transform: scale(1.5); } }
+
+/* twinkling stars and soft glowing orbs in the top band */
+.hero { isolation: isolate; }
+.twinkles { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.twinkles span { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px 2px var(--c); opacity: .2; animation: twinkle 3s ease-in-out infinite; }
+.twinkles span:nth-child(3n) { width: 4px; height: 4px; }
+@keyframes twinkle { 50% { opacity: .95; transform: scale(1.4); } }
+.orb { position: absolute; border-radius: 50%; filter: blur(40px); opacity: .45; animation: drift 14s ease-in-out infinite alternate; }
+.orb.o1 { width: 220px; height: 220px; background: #ee4f9c; top: 10%; right: 6%; }
+.orb.o2 { width: 260px; height: 260px; background: #5fd4e8; bottom: -10%; left: 4%; animation-duration: 18s; opacity: .3; }
+.orb.o3 { width: 160px; height: 160px; background: #a77bff; top: 40%; left: 40%; animation-duration: 22s; opacity: .25; }
+@keyframes drift { to { transform: translate(-40px, 30px) scale(1.15); } }
+
+/* product photos come alive on hover */
+.pcard .ph img, .bcard .media img { transition: transform .5s cubic-bezier(.2,.8,.2,1), filter .3s; }
+.pcard:hover .ph img, .bcard:hover .media img { transform: scale(1.06); filter: saturate(1.15); }
+.addbtn svg { transition: transform .25s; }
+.addbtn:hover:not(:disabled) svg { transform: translateY(-2px) rotate(-10deg); }
+.occ:hover .ic { transform: rotate(-8deg) scale(1.08); transition: transform .25s; }
+.leds .bulb { transition: transform .2s; }
+.leds:hover .bulb { animation-duration: .9s; }
+
+/* the light theme sits on a soft colored grid */
+html[data-theme="light"] body {
+  background-color: #f7f6fb !important;
+  background-image:
+    radial-gradient(900px 600px at 100% 0%, rgba(238,79,156,.10), transparent 60%),
+    radial-gradient(800px 600px at 0% 40%, rgba(95,212,232,.12), transparent 60%),
+    radial-gradient(900px 700px at 80% 100%, rgba(167,123,255,.10), transparent 60%),
+    linear-gradient(rgba(167,123,255,.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95,212,232,.10) 1px, transparent 1px) !important;
+  background-size: auto, auto, auto, 34px 34px, 34px 34px !important;
+  background-attachment: fixed !important;
+}
+html[data-theme="light"] .chipnav { background: rgba(247,246,251,.88); backdrop-filter: blur(8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .twinkles span, .orb, .cartbtn.bump, .spark { animation: none !important; }
+  .pcard:hover .ph img, .bcard:hover .media img { transform: none; }
+  .to-top { transition: none; }
+}
+.cta-band p { color: var(--mut) !important; }
