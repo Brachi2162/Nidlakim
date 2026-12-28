@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Icon from "./Icon";
+import CartDrawer from "./CartDrawer";
+import { openCart, readCart, cartCount } from "@/lib/cart";
 
 const NAV = [["/", "ראשי"], ["/shop", "קטלוג והזמנה"], ["/packages", "חבילות"], ["/how", "איך זה עובד"], ["/catalog", "הקטלוג להורדה"], ["/contact", "צור קשר"]] as const;
 
@@ -22,7 +24,7 @@ export default function SiteHeader({ phone, area }: { phone: string; area: strin
   const [admin, setAdmin] = useState(false);
 
   useEffect(() => {
-    const read = () => { try { const c = JSON.parse(localStorage.getItem("cart") || "{}"); setCount(Object.values(c).reduce((t: number, q: any) => t + (+q || 0), 0) as number); } catch {} };
+    const read = () => setCount(cartCount(readCart()));
     const who = () => fetch("/api/auth/me").then((r) => r.json()).then((d) => { setMe(d.customer); setAdmin(!!d.is_admin); }).catch(() => {});
     read(); who();
     window.addEventListener("cart", read); window.addEventListener("storage", read); window.addEventListener("auth", who);
@@ -51,7 +53,7 @@ export default function SiteHeader({ phone, area }: { phone: string; area: strin
             <div className="head-actions">
               {admin && <Link className="iconbtn adminlink" href="/admin" aria-label="ניהול"><Icon name="gear" /><span className="lbl">ניהול</span></Link>}
               <Link className="iconbtn" href="/account" aria-label={me ? "האזור האישי" : "כניסה לאזור האישי"}><Icon name="user" /><span className="lbl">{who}</span></Link>
-              <Link className="iconbtn" href="/shop#cart" aria-label={`ההזמנה שלי, ${count} פריטים`}><Icon name="bag" /><span className="lbl">ההזמנה שלי</span>{count > 0 && <span className="badge">{count}</span>}</Link>
+              <button className="iconbtn cartbtn" onClick={openCart} aria-label={`הסל, ${count} פריטים`}><Icon name="bag" /><span className="lbl">הסל</span>{count > 0 && <span className="badge">{count}</span>}</button>
               <button className="iconbtn burger" aria-expanded={open} aria-controls="mnav" onClick={() => setOpen(!open)} aria-label={open ? "סגירת התפריט" : "תפריט"}><Icon name={open ? "x" : "menu"} /></button>
             </div>
           </div>
@@ -62,6 +64,7 @@ export default function SiteHeader({ phone, area }: { phone: string; area: strin
           </nav>
         </div>
       </header>
+      <CartDrawer />
     </>
   );
 }

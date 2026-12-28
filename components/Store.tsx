@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Signature from "./Signature";
 import { hrefForCat } from "@/lib/cats";
 import { readJson, foreignReply } from "@/lib/readJson";
+import { openCart } from "@/lib/cart";
 
 type P = { id: number; code: string; name: string; description: string; category: string; unit: string; price: number; kind: string; stock: number; image: string; available: number | null; parts?: { code: string; name: string; qty: number }[] };
 type S = { business_name: string; tagline: string; phone: string; email: string; deposit: number; min_order: number; delivery_enabled: boolean; delivery_fee: number; pickup_address: string; pickup_hours: string; terms: string; card_available: boolean; bit_enabled: boolean; bit_phone: string; area: string };
@@ -36,6 +37,7 @@ export default function Store({ category }: { category?: string }) {
   const cat = category || "הכול";
   const [checkout, setCheckout] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [dateNote, setDateNote] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [googleId, setGoogleId] = useState<string | null>(null);
   const [login, setLogin] = useState(false);
@@ -44,10 +46,23 @@ export default function Store({ category }: { category?: string }) {
 
   const datesOk = !!(event && pickup && ret && pickup <= event && event <= ret && pickup >= today);
 
+  // The cart is shared with the side cart through localStorage; `saved` stops the two from echoing each other.
+  const saved = useRef<string | null>(null);
   useEffect(() => {
-    try { const c = JSON.parse(localStorage.getItem("cart") || "{}"); if (c && typeof c === "object") setCart(c); } catch {}
+    const pull = () => { try { const raw = localStorage.getItem("cart") || "{}"; if (raw === saved.current) return; saved.current = raw; const c = JSON.parse(raw); setCart(c && typeof c === "object" ? c : {}); } catch {} };
+    pull();
+    window.addEventListener("cart", pull);
+    return () => window.removeEventListener("cart", pull);
   }, []);
-  useEffect(() => { try { localStorage.setItem("cart", JSON.stringify(cart)); window.dispatchEvent(new Event("cart")); } catch {} }, [cart]);
+  useEffect(() => {
+    if (saved.current === null) return; // not loaded yet
+    const raw = JSON.stringify(cart);
+    if (raw === saved.current) return;
+    saved.current = raw;
+    try { localStorage.setItem("cart", raw); window.dispatchEvent(new Event("cart")); } catch {}
+  }, [cart]);
+  const [toast, setToast] = useState("");
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 3500); return () => clearTimeout(t); }, [toast]);
   // The chosen dates are kept while moving between catalog pages.
   useEffect(() => { try { const d = JSON.parse(localStorage.getItem("dates") || "null"); if (d?.event && d.event >= today) { setEvent(d.event); setPickup(d.pickup); setRet(d.ret); } } catch {} }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { if (event) localStorage.setItem("dates", JSON.stringify({ event, pickup, ret })); } catch {} }, [event, pickup, ret]);
@@ -83,11 +98,33 @@ export default function Store({ category }: { category?: string }) {
     q = Math.max(0, Math.min(q, max));
     setCart((c) => { const n = { ...c }; if (q) n[p.id] = q; else delete n[p.id]; return n; });
   };
+  const add = (p: P) => { setQty(p, 1); setToast(p.name); };
+
+  const startCheckout = useRef<() => void>(() => {});
+  startCheckout.current = () => {
+    if (!count) return;
+    if (datesOk) { setCheckout(true); return; }
+    setDateNote(true);
+    document.getElementById("dates")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  useEffect(() => {
+    (window as any).__shop = true;
+    const h = () => startCheckout.current();
+    window.addEventListener("open-checkout", h);
+    return () => { (window as any).__shop = false; window.removeEventListener("open-checkout", h); };
+  }, []);
+  const wantCheckout = useRef(typeof window !== "undefined" && new URLSearchParams(location.search).has("checkout"));
+  useEffect(() => {
+    if (!wantCheckout.current || !s || !products.length) return;
+    wantCheckout.current = false;
+    history.replaceState(null, "", location.pathname);
+    startCheckout.current();
+  }, [s, products.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!s && err) return <div className="wrap" style={{ paddingTop: 40 }}><p className="err">{err}</p></div>;
 
   return (
-    <div style={{ paddingBottom: count ? 110 : 0 }}>
+    <div style={{ paddingBottom: 40 }}>
       <div className="wrap" style={{ marginTop: -26, position: "relative", zIndex: 2 }}>
         <section id="dates" aria-labelledby="dates-h" className="card" style={{ padding: "20px 22px 22px", scrollMarginTop: 90 }}>
           <div className="row" style={{ gap: 12, marginBottom: 14 }}>
@@ -100,6 +137,8 @@ export default function Store({ category }: { category?: string }) {
             <label className="f">איסוף הציוד<input type="date" min={today} max={event || undefined} value={pickup} onChange={(e) => setPickup(e.target.value)} disabled={!event} /></label>
             <label className="f">החזרת הציוד<input type="date" min={event || today} value={ret} onChange={(e) => setRet(e.target.value)} disabled={!event} /></label>
           </div>
+          {dateNote && !datesOk && !event && <p className="err" style={{ marginBottom: 0 }}>כדי להמשיך להזמנה, בחרי את תאריך האירוע.</p>}
+          {dateNote && datesOk && <div className="row" style={{ marginTop: 12 }}><button className="btn pri" onClick={() => { setDateNote(false); setCheckout(true); }}>המשך להזמנה</button></div>}
           {event && !datesOk && <p className="err" style={{ marginBottom: 0 }}>האיסוף צריך להיות היום או אחר כך, לפני האירוע או בו ביום, וההחזרה ביום האירוע או אחריו.</p>}
         </section>
       </div>
@@ -108,9 +147,9 @@ export default function Store({ category }: { category?: string }) {
         <div className="row" style={{ gap: 12, marginBottom: 6 }}>
           <span className="step" style={{ ["--c" as any]: "var(--purple)" }}>2</span>
           <div><h2 style={{ margin: 0, fontSize: 24 }}>בוחרים פריטים או חבילה</h2>
-            <p className="mut" style={{ margin: 0, fontSize: 15 }}>{datesOk ? `זמינות לתאריכים ${heDate(pickup)} עד ${heDate(ret)}` : "בחרי קודם תאריך, ואז תראי כמה פנוי מכל פריט"}{loading && " · מעדכן…"}</p></div>
+            <p className="mut" style={{ margin: 0, fontSize: 15 }}>{datesOk ? `זמינות לתאריכים ${heDate(pickup)} עד ${heDate(ret)}` : "אפשר להוסיף לסל כבר עכשיו. אחרי שתבחרי תאריך יופיע כמה פנוי מכל פריט"}{loading && " · מעדכן…"}</p></div>
         </div>
-        <nav aria-label="קטגוריות" className="chipnav" style={{ position: "sticky", top: 76, zIndex: 5, padding: "12px 0", background: "rgba(7,6,15,.92)", backdropFilter: "blur(10px)" }}>
+        <nav aria-label="קטגוריות" className="chipnav">
           {cats.map((c) => <a key={c} href={hrefForCat(c)} aria-current={cat === c ? "page" : undefined}>{c}</a>)}
         </nav>
         {err && <p className="err">{err}</p>}
@@ -133,10 +172,10 @@ export default function Store({ category }: { category?: string }) {
                     <p className="mut" style={{ margin: 0, fontSize: 14 }}>{p.description}</p>
                     {av !== null && <span className={"ctag" + (none ? " no" : "")} style={{ alignSelf: "flex-start" }}>{none ? "לא פנוי בתאריכים האלה" : "פנוי בתאריכים שבחרת"}</span>}
                     <div style={{ marginTop: "auto", paddingTop: 4 }}>
-                      {q === 0 ? <button className="btn pri" disabled={!datesOk || none} onClick={() => setQty(p, 1)}>{datesOk ? "+ הוספת החבילה להזמנה" : "בחרי תאריך קודם"}</button>
-                        : <div className="row" style={{ gap: 8 }}><span className="chip" style={{ background: "rgba(255,79,184,.18)", color: "#fff", fontWeight: 700 }}>✓ בהזמנה ×{q}</span>
-                            <button className="btn sm" onClick={() => setQty(p, q - 1)}>הסרה</button>
-                            <button className="btn sm" disabled={av !== null && q >= av} onClick={() => setQty(p, q + 1)} aria-label="עוד אחת">+</button></div>}
+                      {q === 0 ? <button className="btn pri addbtn" disabled={none} onClick={() => add(p)}><Icon name="bag" size={18} /> הוספה לסל</button>
+                        : <div className="incart"><span className="incart-l"><Icon name="check" size={16} /> בסל</span>
+                            <div className="stepper"><button onClick={() => setQty(p, q - 1)} aria-label="פחות">−</button><span>{q}</span>
+                              <button disabled={q >= (av ?? p.stock)} onClick={() => setQty(p, q + 1)} aria-label="עוד">+</button></div></div>}
                     </div>
                   </div>
                 </article>);
@@ -153,25 +192,26 @@ export default function Store({ category }: { category?: string }) {
               <article key={p.id} className="pcard" style={{ opacity: none && !q ? 0.6 : 1 }}>
                 <div className="ph">
                   <Thumb p={p} />
-                  <span className="tag" style={{ top: 12, right: 12, background: "rgba(10,14,54,.85)", color: "#fff", border: "1px solid rgba(255,79,184,.7)" }}>{p.code}</span>
-                  {p.kind === "sale" && <span className="tag" style={{ top: 12, left: 12, background: "var(--acc)", color: "#fff" }}>נשאר אצלכן</span>}
-                  <span className="pricebub"><span><b>₪{p.price}</b><small>{per}</small></span></span>
+                  {p.kind === "sale" && <span className="tag sale">נשאר אצלכן</span>}
+                  {none && <span className="tag busy">תפוס בתאריכים האלה</span>}
                 </div>
-                <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
-                  <h3 style={{ margin: 0, fontFamily: "Rubik", fontWeight: 700, fontSize: 18, lineHeight: 1.3 }}>{p.name}</h3>
-                  <p className="mut" style={{ margin: 0, fontSize: 14, flex: 1 }}>{p.description}</p>
-                  <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-                    <span className="mut" style={{ fontSize: 13 }}>{p.unit}</span>
-                    {av !== null ? <span className={"ctag" + (none ? " no" : "")}>{none ? "תפוס" : `פנוי: ${av}`}</span> : <span className="mut" style={{ fontSize: 13 }}>במלאי: {p.stock}</span>}
+                <div className="pbody">
+                  <h3>{p.name}</h3>
+                  <p className="pdesc">{p.description}</p>
+                  <div className="pmeta">
+                    <span className="pprice">₪{p.price}<small> {per}</small></span>
+                    {av !== null ? (!none && <span className="avail">פנוי: {av}</span>) : <span className="avail mut">{p.unit}</span>}
                   </div>
                   {q === 0 ? (
-                    <button className="btn pri" disabled={!datesOk || none} onClick={() => setQty(p, 1)}>{datesOk ? "+ הוספה להזמנה" : "בחרי תאריך קודם"}</button>
+                    <button className="btn pri addbtn" disabled={none} onClick={() => add(p)}><Icon name="bag" size={18} /> הוספה לסל</button>
                   ) : (
-                    <div className="row" style={{ gap: 6, justifyContent: "space-between", flexWrap: "nowrap" }}>
-                      <button className="btn sm" aria-label="פחות" onClick={() => setQty(p, q - 1)}>−</button>
-                      <input aria-label={`כמות ${p.name}`} inputMode="numeric" value={q} onChange={(e) => setQty(p, +e.target.value.replace(/\D/g, "") || 0)}
-                        style={{ textAlign: "center", minHeight: 38, borderColor: "var(--acc)", fontWeight: 700 }} />
-                      <button className="btn sm" aria-label="עוד" disabled={av !== null && q >= av} onClick={() => setQty(p, q + 1)}>+</button>
+                    <div className="incart">
+                      <span className="incart-l"><Icon name="check" size={16} /> בסל</span>
+                      <div className="stepper">
+                        <button aria-label="פחות" onClick={() => setQty(p, q - 1)}>−</button>
+                        <input aria-label={`כמות ${p.name}`} inputMode="numeric" value={q} onChange={(e) => setQty(p, +e.target.value.replace(/\D/g, "") || 0)} />
+                        <button aria-label="עוד" disabled={q >= (av ?? p.stock)} onClick={() => setQty(p, q + 1)}>+</button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -182,14 +222,10 @@ export default function Store({ category }: { category?: string }) {
         <div id="cart" />
       </main>
 
-      {count > 0 && !checkout && (
-        <div className="cartbar noprint">
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <div><b style={{ fontSize: 17, display: "inline-flex", gap: 8, alignItems: "center" }}><Icon name="bag" size={20} /> {count} פריטים · ₪{subtotal.toLocaleString("he-IL", { maximumFractionDigits: 2 })}</b>
-              {s && subtotal < s.min_order && <div className="mut" style={{ fontSize: 13 }}>חסרים {money(s.min_order - subtotal)} למינימום הזמנה</div>}
-              {!datesOk && <div className="mut" style={{ fontSize: 13 }}>בחרי תאריך אירוע כדי להמשיך</div>}</div>
-            <button className="btn pri" onClick={() => datesOk ? setCheckout(true) : document.getElementById("dates")?.scrollIntoView()}>{datesOk ? "להשלמת ההזמנה ←" : "לבחירת תאריך"}</button>
-          </div>
+      {toast && !checkout && (
+        <div className="toast noprint" role="status">
+          <Icon name="check" size={18} /><span><b>{toast}</b> נוסף לסל</span>
+          <button className="btn sm" onClick={() => { setToast(""); openCart(); }}>לסל ({count})</button>
         </div>
       )}
 
