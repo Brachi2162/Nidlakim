@@ -4,20 +4,24 @@ import Icon from "@/components/Icon";
 import AddToCart from "@/components/AddToCart";
 import ProductAvail from "@/components/ProductAvail";
 import MiniCard, { per } from "@/components/MiniCard";
+import Gallery from "@/components/Gallery";
 import { sql, ready, imageSrc, getSettings } from "@/lib/db";
 import { hrefForCat } from "@/lib/cats";
 
 // Stored ready-made and refreshed every 5 minutes (and at once after a change in management).
 export const revalidate = 300;
 
-const cols = `id, code, name, description, category, unit, price::float, kind, stock, image_url, image is not null as has_image, extract(epoch from updated_at)::bigint::text as updated`;
+const cols = `id, code, name, description, category, unit, price::float, kind, stock, image_url, images, image is not null as has_image, extract(epoch from updated_at)::bigint::text as updated`;
 async function load(code: string) {
   await ready();
   const [p]: any[] = await sql.unsafe(`select ${cols} from products where active and upper(code) = upper($1)`, [code]);
   if (!p) return null;
   const parts = p.kind === "bundle" ? await sql`select b.qty, p.code, p.name from bundle_items b join products p on p.id = b.product_id where b.bundle_id = ${p.id} order by p.code` : [];
   const related = await sql.unsafe(`select ${cols} from products where active and id <> $1 and kind <> 'bundle' and category = $2 order by sort, id limit 4`, [p.id, p.category]);
-  return { p: { ...p, image: imageSrc(p as any) }, parts, related: related.map((r: any) => ({ ...r, image: imageSrc(r) })) };
+  const main = imageSrc(p as any);
+  // A photo uploaded in management comes first, then the product's photos from every angle.
+  const gallery = Array.from(new Set([...(p.has_image ? [main] : []), ...((p.images as string[]) || []), ...(main ? [main] : [])])).filter(Boolean);
+  return { p: { ...p, image: main, gallery }, parts, related: related.map((r: any) => ({ ...r, image: imageSrc(r) })) };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }) {
@@ -36,11 +40,8 @@ export default async function Product({ params }: { params: Promise<{ code: stri
         <a href="/">ראשי</a> / <a href="/shop">קטלוג</a> / <a href={hrefForCat(p.category)}>{p.category}</a> / <span>{p.name}</span>
       </nav>
       <div className="pp">
-        <div className="pp-media">
-          {p.image ? <img src={p.image} alt={p.name} /> : <div className="pp-noimg">{p.code}</div>}
-          {p.kind === "bundle" && <span className="tag sale">חבילה</span>}
-          {p.kind === "sale" && <span className="tag sale">נשאר אצלכן</span>}
-        </div>
+        {p.gallery.length ? <Gallery images={p.gallery} name={p.name} badge={p.kind === "bundle" ? "חבילה" : p.kind === "sale" ? "נשאר אצלכן" : undefined} />
+          : <div className="pp-media"><div className="pp-noimg">{p.code}</div></div>}
         <div className="pp-info">
           <a className="pp-cat" href={hrefForCat(p.category)}>{p.category}</a>
           <h1>{p.name}</h1>

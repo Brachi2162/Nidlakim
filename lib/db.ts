@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { SEED, DEFAULT_SETTINGS, CATALOG_VERSION } from "./seed";
+import { MEDIA_VERSION, applyMedia } from "./media";
 
 const url = process.env.DATABASE_URL;
 
@@ -60,6 +61,7 @@ const DDL = `
         expires_at timestamptz not null, created_at timestamptz not null default now());
       alter table orders add column if not exists customer_id int references customers(id);
       alter table orders add column if not exists client_key text;
+      alter table products add column if not exists images text[] not null default '{}';
       create unique index if not exists orders_client_key on orders (client_key);
       alter table customers add column if not exists username text;
       alter table customers add column if not exists password_hash text;
@@ -75,7 +77,7 @@ const DDL = `
         qty int not null check (qty > 0), primary key (bundle_id, product_id));
 `;
 // A stamp of the schema, settings keys and catalog version. When the database already carries it, startup is one quick query.
-const STAMP = (() => { const t = DDL + Object.keys(DEFAULT_SETTINGS).join(",") + CATALOG_VERSION; let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return CATALOG_VERSION + ":" + (h >>> 0).toString(36); })();
+const STAMP = (() => { const t = DDL + Object.keys(DEFAULT_SETTINGS).join(",") + CATALOG_VERSION + "|media" + MEDIA_VERSION; let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return CATALOG_VERSION + ":" + (h >>> 0).toString(36); })();
 
 async function init() {
   try {
@@ -102,6 +104,11 @@ async function init() {
       for (const p of SEED) for (const [c, q] of p.parts || [])
         await tx`insert into bundle_items (bundle_id, product_id, qty) values (${ids.get(p.code)!}, ${ids.get(c)!}, ${q})`;
       await tx`update settings set value = ${CATALOG_VERSION} where key = 'catalog_version'`;
+    }
+    const [mv] = await tx`select value from settings where key = 'media_version'`;
+    if (mv?.value !== MEDIA_VERSION) {
+      await applyMedia(tx);
+      await tx`insert into settings (key, value) values ('media_version', ${MEDIA_VERSION}) on conflict (key) do update set value = excluded.value`;
     }
     await tx`insert into settings (key, value) values ('schema_stamp', ${STAMP}) on conflict (key) do update set value = excluded.value`;
   });
