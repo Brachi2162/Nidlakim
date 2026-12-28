@@ -3,7 +3,8 @@ import { sql, ready, getSettings, imageSrc } from "@/lib/db";
 import { Leds } from "@/components/Leds";
 import { CATS } from "@/lib/cats";
 
-export const dynamic = "force-dynamic";
+// Stored ready-made and refreshed every 5 minutes (and at once after a change in management).
+export const revalidate = 300;
 
 
 export default async function Home() {
@@ -17,12 +18,11 @@ export default async function Home() {
   const bundles = products.filter((p) => p.kind === "bundle" && p.code !== "P7").slice(0, 3);
   const cats = CATS.map((c) => ({ ...c, img: products.find((p) => p.category === c.name && p.image)?.image, n: products.filter((p) => p.category === c.name).length })).filter((x) => x.n);
   const byCode = (c: string) => products.find((p) => p.code === c)?.image;
-  const heroImgs = ["A1", "B1", "C2"].map(byCode).filter(Boolean) as string[];
   const colors = ["#c6ff3d", "#4fe3ff", "#ff4fb8"];
 
   return (
     <main>
-      <section className="hero">
+      <section className="hero solo">
         <Leds />
         <div className="wrap in">
           <div>
@@ -35,7 +35,6 @@ export default async function Home() {
               <a className="btn cyan" href="/catalog" style={{ minHeight: 54 }}><Icon name="download" size={18} /> הקטלוג להורדה</a>
             </div>
           </div>
-          <div className="hero-photos" aria-hidden>{heroImgs.map((src) => <img key={src} src={src} alt="" />)}</div>
         </div>
       </section>
 

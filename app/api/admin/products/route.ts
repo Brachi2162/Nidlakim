@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { sql, ready, reservedMap, imageSrc, bundleParts, freeOf } from "@/lib/db";
 import { isAdmin, deny } from "@/lib/auth";
 
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
     if (d.kind === "bundle") {
       try { await saveParts(p.id, b.parts); } catch (e: any) { await sql`delete from products where id = ${p.id}`; return Response.json({ error: e.message }, { status: 400 }); }
     }
+    revalidatePath("/", "layout");
     return Response.json({ id: p.id });
   } catch (e: any) {
     if (e.code === "23505") return Response.json({ error: "המק\"ט הזה כבר קיים" }, { status: 409 });
@@ -79,6 +81,7 @@ export async function PATCH(req: Request) {
     if (e.message && !e.code) return Response.json({ error: e.message }, { status: 400 });
     throw e;
   }
+  revalidatePath("/", "layout");
   return Response.json({ ok: true });
 }
 

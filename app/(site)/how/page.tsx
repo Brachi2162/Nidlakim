@@ -2,7 +2,8 @@ import PageHead from "@/components/PageHead";
 import { getSettings } from "@/lib/db";
 
 export const metadata = { title: "איך זה עובד · נדלקים!" };
-export const dynamic = "force-dynamic";
+// Stored ready-made and refreshed every 5 minutes (and at once after a change in management).
+export const revalidate = 300;
 
 export default async function How() {
   const s = await getSettings().catch(() => ({} as Record<string, string>));

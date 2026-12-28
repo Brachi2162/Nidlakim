@@ -3,7 +3,8 @@ import Contact from "@/components/Contact";
 import { getSettings } from "@/lib/db";
 
 export const metadata = { title: "צור קשר · נדלקים!" };
-export const dynamic = "force-dynamic";
+// Stored ready-made and refreshed every 5 minutes (and at once after a change in management).
+export const revalidate = 300;
 
 export default async function Page() {
   const s = await getSettings().catch(() => ({} as Record<string, string>));

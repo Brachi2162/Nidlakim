@@ -613,3 +613,7 @@ html[dir="rtl"] .drawer, [dir="rtl"] .drawer { inset: 0 auto 0 0; }
 @keyframes fadeIn { from { opacity: 0; } }
 .modal-back { background: rgba(0,0,0,.6) !important; }
 .avail.mut { color: var(--mut); }
+/* home: a centered hero without photos */
+.hero.solo .in { grid-template-columns: 1fr; text-align: center; justify-items: center; padding: 56px 20px 72px; max-width: 860px; }
+.hero.solo .lead { margin-inline: auto; max-width: 640px; }
+.hero.solo .row { justify-content: center; }

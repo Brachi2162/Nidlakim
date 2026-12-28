@@ -2,7 +2,8 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { getSettings } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
+// Stored ready-made and refreshed every 5 minutes (and at once after a change in management).
+export const revalidate = 300;
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const s = await getSettings().catch(() => ({} as Record<string, string>));
